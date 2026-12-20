@@ -6,6 +6,7 @@
 <title>Promociona? · Promoció i titulació</title>
 <link rel="stylesheet" href="../compartit/estil.css">
 <script src="../compartit/barra.js"></script>
+<script src="../compartit/departaments.js"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <meta name="theme-color" content="#6759a2">
 <meta name="robots" content="noindex, nofollow">
@@ -211,6 +212,33 @@ input[type=file]{display:none}
 .footer{margin-top:20px;font-size:.76rem;color:var(--faint);text-align:center;padding-bottom:10px}
 .print-info{display:none;font-size:9pt;color:#555;margin-bottom:8px;font-style:italic}
 
+/* Guia "Com funciona" (millora 1) */
+details.guia>summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;list-style:none}
+details.guia>summary::-webkit-details-marker{display:none}
+details.guia>summary h2{margin-bottom:0}
+details.guia>summary h2::before{content:"+ ";color:var(--lila);font-family:var(--f-mono)}
+details.guia[open]>summary h2::before{content:"− "}
+.guia-sub{font-size:.85rem;color:var(--muted)}
+.guia-l{margin:12px 0 8px;padding-left:1.4em;display:grid;gap:7px;font-size:.88rem;line-height:1.5}
+.guia-n{font-size:.82rem;color:var(--muted)}
+
+/* Capçalera: departament, cicle i curs (millora 2) */
+.ctx{display:none;align-items:center;gap:6px 12px;flex-wrap:wrap;margin:-2px 0 8px;font-size:.88rem}
+.ctx-txt{font-weight:600;color:var(--lila)}
+.ctx label{font-size:.8rem;color:var(--muted)}
+.ctx select{font:inherit;font-size:.82rem;padding:3px 6px;border:1px solid var(--line);border-radius:5px;background:var(--surface);color:var(--ink);margin-left:4px}
+.exemple-tag{display:inline-block;padding:1px 8px;border-radius:4px;background:var(--warn-bg);color:var(--warn);font-size:.74rem;font-weight:700;letter-spacing:.03em;text-transform:uppercase}
+
+/* Coses a revisar (millora 3) */
+.avisos{margin-bottom:12px}
+.avisos details{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:8px;padding:10px 14px}
+.avisos summary{cursor:pointer;font-weight:700;color:var(--warn);font-size:.9rem}
+.avisos summary{list-style:none}.avisos summary::-webkit-details-marker{display:none}
+.avisos summary::before{content:"+ ";font-family:var(--f-mono)}.avisos details[open]>summary::before{content:"− "}
+.avisos ul{margin:8px 0 2px 1.2em;display:grid;gap:5px;font-size:.84rem;color:var(--ink)}
+.avisos .av-n{font-size:.8rem;color:var(--muted);margin-top:6px}
+.avisos .ok-box{display:block;margin-top:0}
+
 @media (max-width:560px){h1{font-size:24px}}
 /* Mòbil (pas 4): la fila de cada alumne en dues línies i el detall sense columnes tallades */
 @media (max-width:560px){
@@ -254,6 +282,11 @@ input[type=file]{display:none}
   .badge.ok,.badge.ko,.badge.aprov,.badge.susp{background:transparent;border:1px solid currentColor}
   .print-info{display:block!important}
   .chk-col{display:none}
+  .ctx select,.ctx label,.avisos,details.guia{display:none!important}
+  .ctx-txt{color:#000}
+  /* Informe d'un sol alumne (millora 5) */
+  body.print-one .summary-cards,body.print-one .tbl-hdr{display:none!important}
+  body.print-one .stu-row:not(.print-sel),body.print-one .detail-panel:not(.print-sel){display:none!important}
 }
 </style>
 </head>
@@ -265,7 +298,22 @@ input[type=file]{display:none}
   <h1>Promociona? <span>· Promoció i titulació</span></h1>
   <button class="btn btn-reset no-print" id="btn-reset" onclick="resetTot()" style="display:none">Nova consulta</button>
 </div>
+<div class="ctx" id="ctx"><span class="ctx-txt" id="ctx-txt"></span><label>Departament<select id="sel-dept" onchange="onDeptChange()"></select></label></div>
 <p class="sub">Regles: RA &lt; 5 → mòdul suspès · 4,x no puja a 5 · *N, NP, Pen = 1 · C-x = x · Apte = 10 · No Apte = 1 · RAE exclòs de promoció</p>
+
+<!-- Guia (millora 1) -->
+<details class="card guia" id="guia" open>
+  <summary><h2>Com funciona</h2><span class="guia-sub">Qui passa de curs i qui titula, a partir dels expedients d'Alexia</span></summary>
+  <ol class="guia-l">
+    <li><b>Pas 1 · Taula de programació.</b> Carrega el full de càlcul (.xlsx) de la taula de programació del cicle, el que fa servir el departament: mòduls, RA, hores de cada curs i pes de cada RA. L'aplicació hi troba sola si el cicle és de 2 o de 3 cursos. Comprova la llista que surt: cada mòdul ha de tenir el seu curs i les seves RA.</li>
+    <li><b>Departament.</b> Surt sol si el nom del cicle o del fitxer porta les sigles del grup (per exemple EMV o SMX). Si no, tria'l a la llista de dalt. Surt a la capçalera i als informes, amb el curs escolar.</li>
+    <li><b>Pas 2 · Expedients.</b> A Alexia: Llistats, Documentació oficial (amb «Nova versió» desactivada), documentació pròpia. Tria Formació Professional, Expedients i Certificat escolaritat, i després Seleccionar alumnes: el grup i tots els alumnes. Model EXP LOE 2PAGINA, Arxiu EXCEL i Imprimir. Arrossega aquí els fitxers .xls que en surten.</li>
+    <li><b>Coses a revisar.</b> Si un mòdul o una RA de la taula no es troba a l'expedient d'algun alumne, surt en un quadre groc a dalt dels resultats. Compta com a no aprovat: revisa-ho abans de donar el resultat per bo.</li>
+    <li><b>Resultats.</b> Tria Promoció o Titulació. Toca un alumne per veure'n el detall. Pots treure mòduls d'un alumne (casella «Incl.», per a plans personalitzats) i simular si una RA aprova o suspèn tocant-ne l'estat.</li>
+    <li><b>Descarregar.</b> «Descarregar PDF» fa l'informe de tota la classe; dins el detall de cada alumne, «PDF d'aquest alumne» en fa un de sol. «Descarregar Excel» fa un full amb una fila per alumne i l'estat de cada mòdul.</li>
+  </ol>
+  <p class="guia-n">Per veure com funciona sense fitxers reals, fes servir «Provar amb un exemple», amb alumnes inventats. L'aplicació no desa res: en tancar o tornar a carregar la pàgina, tot comença de zero, i els fitxers no surten de l'ordinador.</p>
+</details>
 
 <!-- STEP 0: Taula de programació -->
 <div class="card" id="step0">
@@ -283,6 +331,7 @@ input[type=file]{display:none}
   <div id="prog-preview" class="prog-preview" style="display:none"></div>
   <div class="btn-row">
     <button class="btn btn-primary" id="btn-next0" onclick="goStep1()" disabled>Continuar</button>
+    <button class="btn btn-secondary" id="btn-exemple" onclick="carregaExemple()">Provar amb un exemple</button>
   </div>
 </div>
 
@@ -313,11 +362,13 @@ input[type=file]{display:none}
     <div class="mode-toggle" id="mode-toggle"></div>
     <span class="mode-desc" id="mode-desc"></span>
   </div>
+  <div class="avisos no-print" id="avisos"></div>
   <p class="print-info" id="print-info"></p>
   <div class="summary-cards" id="summary-cards"></div>
   <div class="result-actions no-print">
     <button class="btn btn-secondary" onclick="goStep1Back()">Tornar</button>
     <button class="btn btn-pdf" onclick="exportPDF()">Descarregar PDF</button>
+    <button class="btn btn-secondary" onclick="exportExcel()">Descarregar Excel</button>
     <button class="btn btn-secondary" onclick="toggleAllDetails(true)">Desplegar tots</button>
     <button class="btn btn-secondary" onclick="toggleAllDetails(false)">Plegar tots</button>
   </div>
@@ -356,7 +407,7 @@ input[type=file]{display:none}
   </div>
 </div>
 
-<div class="footer">calculadora_fp v2.0 · Taula de programació com a font d'estructura · SheetJS per lectura Excel</div>
+<div class="footer no-print">No es desa cap nota: en tancar o tornar a carregar la pàgina, tot comença de zero. Els fitxers no surten de l'ordinador.</div>
 
 </div>
 <script>
@@ -370,6 +421,12 @@ var viewMode = 'alumnes';
 var statsFilter = 'all';
 var excludedByStudent = {}; // {nomAlumne: {modCodi: true}}
 var raOverrides = {};       // {nomAlumne: {modCodi: {raCodi: bool}}}
+// Millores del pas 7 (20/12/2026): no intervenen en el càlcul
+var progFileName = '';      // nom del fitxer de la taula (per endevinar el departament)
+var deptSel = '';           // departament triat (no es desa)
+var esExemple = false;      // dades inventades de «Provar amb un exemple»
+var autoExclosos = [];      // mòduls de la taula que no surten a cap expedient (no es tenen en compte)
+var errorsFitxers = [];     // fitxers d'expedient que no s'han pogut llegir
 
 var STOP_WORDS = ['qualificació mitjana','escolarització','codi i nom del centre','total hores'];
 
@@ -377,6 +434,9 @@ var STOP_WORDS = ['qualificació mitjana','escolarització','codi i nom del cent
 function resetTot() {
   progData = null; selectedExpFiles = []; rawExpedients = []; parsedData = [];
   excludedByStudent = {}; raOverrides = {};
+  progFileName = ''; deptSel = ''; esExemple = false; autoExclosos = []; errorsFitxers = [];
+  document.getElementById('ctx').style.display = 'none';
+  document.getElementById('avisos').innerHTML = '';
   document.getElementById('fi-prog').value = '';
   document.getElementById('exp-file-list').innerHTML = '';
   document.getElementById('btn-calc').disabled = true;
@@ -450,7 +510,7 @@ function wordSim(a,b){
 // ══ Parsejat taula de programació ════════════════════════════════
 function parseProgTable(file){
   return new Promise(function(resolve,reject){
-    if(typeof XLSX==='undefined'){reject(new Error('SheetJS no carregat.'));return;}
+    if(typeof XLSX==='undefined'){reject(new Error('No s\'ha pogut carregar el lector de fitxers Excel.'));return;}
     var reader=new FileReader();
     reader.onload=function(e){
       try{
@@ -709,7 +769,7 @@ function parseProgTable(file){
 // ══ Parsejat expedient alumne ════════════════════════════════════
 function parseExpedient(file){
   return new Promise(function(resolve,reject){
-    if(typeof XLSX==='undefined'){reject(new Error('SheetJS no carregat.'));return;}
+    if(typeof XLSX==='undefined'){reject(new Error('No s\'ha pogut carregar el lector de fitxers Excel.'));return;}
     var reader=new FileReader();
     reader.onload=function(e){
       try{
@@ -1146,7 +1206,7 @@ function renderResults(){
     var neededHtml=neededTxt?'<span class="falten-lbl">'+neededTxt+'</span>':'';
     var statBadge='<span id="stu-badge-'+idx+'">'+(ok?'<span class="badge ok">'+okLbl+'</span>':'<span class="badge ko">'+koLbl+'</span>'+neededHtml)+'</span>';
 
-    var row=document.createElement('div');row.className='stu-row';
+    var row=document.createElement('div');row.className='stu-row';row.id='stu-row-'+idx;
     row.innerHTML=
       '<span class="stu-arr" id="arr-'+idx+'">+</span>'+
       '<span class="stu-nom">'+escHtml(d.nom)+'<span id="stu-sim-'+idx+'" class="sim-indicator no-print" style="display:none">simulació</span></span>'+
@@ -1180,6 +1240,7 @@ function buildDetail(d,idx){
     '<button class="det-btn" onclick="setStudentAllModules('+idx+',true);event.stopPropagation()">Tots</button>'+
     '<button class="det-btn" onclick="setStudentAllModules('+idx+',false);event.stopPropagation()">Cap</button>'+
     (excCount?'<span class="det-info">'+excCount+' exclòs'+(excCount>1?'os':'')+'</span>':'<span class="det-info">tots inclosos</span>')+
+    '<button class="det-btn no-print" onclick="exportPDFAlumne('+idx+');event.stopPropagation()">PDF d\'aquest alumne</button>'+
     (hasSim?'<button class="det-btn warn no-print" onclick="resetSimulacio(\''+escAttr(d.nom)+'\','+idx+');event.stopPropagation()">Treure la simulació ('+simCount+')</button>':'')+
     '</div>'+
     (hasSim?'<div class="det-hint sim no-print">Simulació activa: clica l\'estat d\'una RA per canviar-lo</div>':
@@ -1431,13 +1492,16 @@ function loadProgFile(file){
 
   if(typeof XLSX==='undefined'){
     var eb=document.getElementById('prog-error');
-    eb.textContent='SheetJS no carregat. Cal connexió a internet en la primera càrrega.';
+    eb.textContent='No s\'ha pogut carregar el lector de fitxers Excel. Torna a carregar la pàgina.';
     eb.style.display='block';
-    return;
+    return Promise.resolve();
   }
 
-  parseProgTable(file).then(function(data){
+  return parseProgTable(file).then(function(data){
     progData=data;
+    progFileName=file.name||'';
+    deptSel=endevinaDept(data.nomCicle+' '+progFileName);
+    renderCtx();
     // Mostra resum
     var ok=document.getElementById('prog-ok');
     ok.textContent='Taula carregada: '+data.nomCicle+' · '+data.numCursos+' cursos · '+data.moduls.length+' mòduls';
@@ -1526,6 +1590,7 @@ async function calcular(){
     }
   }
   if(errors.length){eb.textContent='Errors:\n'+errors.join('\n');eb.style.display='';}
+  errorsFitxers=errors.slice();
   if(!results.length)return;
   rawExpedients=results;
   mergeAll();
@@ -1541,6 +1606,7 @@ async function calcular(){
         return m&&m.isMissing&&!m.isPendent;
       });
     });
+    autoExclosos=progData.moduls.filter(function(m){return codisMissAll.indexOf(m.codi)>=0;}).map(function(m){return (m.codi?m.codi+' ':'')+m.nom;});
     if(codisMissAll.length>0){
       // Eliminar d'progData i de tots els parsedData
       progData.moduls=progData.moduls.filter(function(m){return codisMissAll.indexOf(m.codi)<0;});
@@ -1552,6 +1618,8 @@ async function calcular(){
   buildModeBar();
   hide('step1');
   setMode('promo1');
+  renderAvisos();
+  document.getElementById('guia').open=false;
   show('results');
   document.getElementById('btn-reset').style.display='';
 }
@@ -1567,6 +1635,273 @@ function toggleAllDetails(open){
     if(det)det.style.display=open?'block':'none';
     if(arr)arr.textContent=open?'−':'+';
   });
+}
+
+// ══ Millores del pas 7 (20/12/2026) ═══════════════════════════════
+// Cap d'aquestes funcions canvia el càlcul: només llegeixen els resultats.
+
+// ── Millora 2: departament, cicle i curs escolar ──
+function deptsLlista(){return window.FP_DEPTS?FP_DEPTS.llegeix():[];}
+function deptTxt(n){return n?('Departament '+(/^[AEIOUÀÈÉÍÒÓÚH]/i.test(n)?"d'":'de ')+n):'';}
+/* Curs escolar a partir de la data d'avui: des de l'1 d'agost compta el curs nou (com a Programacions) */
+function cursEsc(){var d=new Date();var y=d.getMonth()>=7?d.getFullYear():d.getFullYear()-1;return y+'-'+String(y+1).slice(2);}
+/* Busca les sigles d'algun grup (EMV, SMX...) com a paraula sencera al nom del cicle o del fitxer */
+function endevinaDept(txt){
+  /* Paraules del text; també sense el número del curs o del grup enganxat (2EMV, EMV1, TMA-1A -> EMV, TMA) */
+  var paraules={};
+  String(txt||'').toUpperCase().split(/[^A-Z0-9ÀÈÉÍÒÓÚÇÏÜ\-]+/).forEach(function(w){
+    if(!w)return;
+    paraules[w]=true;
+    paraules[w.replace(/^\d+/,'').replace(/-?\d+[A-Z]?$/,'')]=true;
+  });
+  var ds=deptsLlista();
+  for(var i=0;i<ds.length;i++){
+    for(var j=0;j<ds[i].codes.length;j++){
+      var c=String(ds[i].codes[j]).toUpperCase();
+      if(c&&paraules[c])return ds[i].name;
+    }
+  }
+  return '';
+}
+function ctxText(){
+  var parts=[];
+  if(deptSel)parts.push(deptTxt(deptSel));
+  if(progData&&progData.nomCicle)parts.push(progData.nomCicle);
+  parts.push('Curs '+cursEsc());
+  return parts.join(' · ');
+}
+function renderCtx(){
+  var box=document.getElementById('ctx');
+  if(!progData){box.style.display='none';return;}
+  var sel=document.getElementById('sel-dept');
+  var ds=deptsLlista();
+  sel.innerHTML='<option value="">(sense triar)</option>'+ds.map(function(d){
+    return '<option value="'+escHtml(d.name)+'"'+(d.name===deptSel?' selected':'')+'>'+escHtml(d.name)+'</option>';
+  }).join('');
+  document.getElementById('ctx-txt').innerHTML=(esExemple?'<span class="exemple-tag">Exemple amb alumnes inventats</span> ':'')+escHtml(ctxText());
+  box.style.display='flex';
+}
+function onDeptChange(){deptSel=document.getElementById('sel-dept').value;renderCtx();}
+
+// ── Millora 3: coses a revisar ──
+function modNom(pm){return (pm.codi?pm.codi+' ':'')+pm.nom;}
+function llistaNoms(noms){
+  var max=6;
+  var t=noms.slice(0,max).map(escHtml).join(', ');
+  if(noms.length>max)t+=' i '+(noms.length-max)+' més';
+  return t;
+}
+function renderAvisos(){
+  var box=document.getElementById('avisos');
+  if(!progData||!parsedData.length){box.innerHTML='';return;}
+  var items=[];
+  // a) Fitxers que no s'han pogut llegir
+  if(errorsFitxers.length){
+    items.push('<b>'+errorsFitxers.length+' fitxer'+(errorsFitxers.length>1?'s':'')+' no s\'ha'+(errorsFitxers.length>1?'n':'')+' pogut llegir</b> i no surt'+(errorsFitxers.length>1?'en':'')+' als resultats: '+
+      llistaNoms(errorsFitxers.map(function(e){return e.split(':\n')[0];}))+'.');
+  }
+  // b) Mòduls de la taula que no surten a l'expedient d'algun alumne (i que no són de cursos encara no fets)
+  progData.moduls.forEach(function(pm,i){
+    var noms=parsedData.filter(function(d){var m=d.moduls[i];return m&&m.isMissing&&!m.isPendent;}).map(function(d){return d.nom;});
+    if(noms.length)items.push('<b>'+escHtml(modNom(pm))+'</b> no surt a l\'expedient de '+noms.length+' alumne'+(noms.length>1?'s':'')+' ('+llistaNoms(noms)+'). Compta com a no aprovat.');
+  });
+  // c) RA de la taula que no es troben dins el mòdul de l'expedient
+  progData.moduls.forEach(function(pm,i){
+    var perRA={};
+    parsedData.forEach(function(d){
+      var m=d.moduls[i];
+      if(!m||m.isMissing)return;
+      m.ras.forEach(function(ra){
+        if(ra.matched)return;
+        var k=ra.codi||'(sense codi)';
+        (perRA[k]=perRA[k]||[]).push(d.nom);
+      });
+    });
+    Object.keys(perRA).forEach(function(k){
+      var noms=perRA[k];
+      items.push('<b>'+escHtml(modNom(pm))+', '+escHtml(k)+'</b>: no s\'ha trobat a l\'expedient de '+noms.length+' alumne'+(noms.length>1?'s':'')+' ('+llistaNoms(noms)+'). Compta com a no aprovada.');
+    });
+  });
+  // d) Mòduls dels expedients que no corresponen a cap mòdul de la taula
+  var sobrants={};
+  rawExpedients.forEach(function(exp){
+    var usats=progData.moduls.map(function(pm){return findBestExpModule(pm,exp.modulsRaw);});
+    exp.modulsRaw.forEach(function(em){
+      var teNota=(em.ras&&em.ras.length>0)||!isNaN(em.notaMod);
+      if(!teNota||usats.indexOf(em)>=0)return;
+      (sobrants[em.nom]=sobrants[em.nom]||[]).push(exp.nom);
+    });
+  });
+  Object.keys(sobrants).forEach(function(nomMod){
+    var noms=sobrants[nomMod];
+    items.push('<b>'+escHtml(nomMod)+'</b> surt a l\'expedient de '+noms.length+' alumne'+(noms.length>1?'s':'')+' ('+llistaNoms(noms)+'), però no és a la taula de programació: no s\'ha tingut en compte.');
+  });
+  // e) Mòduls de la taula que no surten a cap expedient
+  if(autoExclosos.length){
+    items.push('<b>No s\'han tingut en compte</b> perquè no surten a l\'expedient de cap alumne: '+autoExclosos.map(escHtml).join('; ')+'.');
+  }
+  if(!items.length){
+    box.innerHTML='<div class="ok-box">Tots els mòduls i les RA de la taula s\'han trobat als expedients.</div>';
+    return;
+  }
+  box.innerHTML='<details'+(items.length<=8?' open':'')+'><summary>Coses a revisar ('+items.length+')</summary><ul>'+
+    items.map(function(t){return '<li>'+t+'</li>';}).join('')+'</ul>'+
+    '<p class="av-n">Revisa-ho abans de donar els resultats per bons: pot ser un error de lectura o que el mòdul tingui un altre codi a Alexia.</p></details>';
+}
+
+// ── Millora 4: descarregar en Excel ──
+/* Estat d'un mòdul tal com el mostra el detall de l'alumne en promoció: RA sense la RAE; el mòdul només de RAE (FCT), amb la seva nota */
+function estatModulTxt(d,m){
+  if(isExcl(d.nom,m.codi))return 'Exclòs';
+  if(m.isMissing)return m.isPendent?'Pendent':'No trobat';
+  if(!m.ras.length)return 'Sense nota';
+  var rasPromo=m.ras.filter(function(ra){return !ra.isRAE;});
+  var rasRAE=m.ras.filter(function(ra){return ra.isRAE;});
+  var aprov=rasPromo.length?rasPromo.every(function(ra){return getEffectiveRAAprov(d.nom,m.codi,ra.codi,ra.nota);}):getModuleAprovat(d.nom,m);
+  var pesTot=rasPromo.reduce(function(s,ra){return s+ra.pes;},0);
+  var nota=pesTot>0
+    ?rasPromo.reduce(function(s,ra){return s+(!isNaN(ra.nota)?ra.nota*ra.pes:0);},0)/pesTot
+    :(rasRAE.length>0&&!isNaN(rasRAE[0].nota)?rasRAE[0].nota:NaN);
+  return (aprov?'Aprovat':'Suspès')+(!isNaN(nota)?' ('+nota.toFixed(1).replace('.',',')+')':'');
+}
+/* RAE de l'alumne (la primera RA de tipus RAE que troba, com al detall) */
+function estatRAETxt(d){
+  for(var i=0;i<d.moduls.length;i++){
+    var m=d.moduls[i];
+    var ra=m.ras.find(function(x){return x.isRAE;});
+    if(!ra)continue;
+    if(m.isMissing&&isNaN(ra.nota))return m.isPendent?'Pendent':'Sense nota';
+    var ok=getEffectiveRAAprov(d.nom,m.codi,ra.codi,ra.nota);
+    return (ok?'Aprovada':'Suspesa')+(!isNaN(ra.nota)?' ('+String(ra.nota).replace('.',',')+')':'');
+  }
+  return '';
+}
+function exportExcel(){
+  if(!parsedData.length||typeof XLSX==='undefined')return;
+  var tres=progData&&progData.numCursos===3;
+  var hiHaRAE=parsedData.some(function(d){return d.moduls.some(function(m){return m.ras.some(function(ra){return ra.isRAE;});});});
+  var avui=new Date();
+  var data=String(avui.getDate()).padStart(2,'0')+'/'+String(avui.getMonth()+1).padStart(2,'0')+'/'+avui.getFullYear();
+  var cap=[['Promociona? · Promoció i titulació'],[ctxText()],['Fet el '+data+(esExemple?' · EXEMPLE AMB ALUMNES INVENTATS':'')],[]];
+  function pctTxt(p){return p===null?'':p;}
+  // Full 1: una fila per alumne
+  var hdr=['Alumne','Promoció 1r a 2n: % hores aprovades','Promoció 1r a 2n','Hores que falten (1r)'];
+  if(tres)hdr=hdr.concat(['Promoció 2n a 3r: % hores aprovades','Promoció 2n a 3r','Hores que falten (2n)']);
+  hdr=hdr.concat(['Titulació: mòduls aprovats','Titula','Mòduls que falten per titular','Mòduls exclosos','Amb simulació']);
+  var files=parsedData.map(function(d){
+    var mx=getMetrics(d);
+    var mAll=d.moduls.filter(function(m){return !isExcl(d.nom,m.codi);});
+    var mAprov=mAll.filter(function(m){return getModuleAprovat(d.nom,m);}).length;
+    var exc=d.moduls.filter(function(m){return isExcl(d.nom,m.codi);}).map(function(m){return m.codi;}).join(', ');
+    var sim=raOverrides[d.nom]&&Object.keys(raOverrides[d.nom]).length>0;
+    var f=[d.nom,pctTxt(mx.h1.pct),mx.h1.pct===null?'':(mx.passa_promo1?'Passa':'No passa'),mx.h1.needed||''];
+    if(tres)f=f.concat([pctTxt(mx.h2.pct),mx.h2.pct===null?'':(mx.passa_promo2?'Passa':'No passa'),mx.h2.needed||'']);
+    return f.concat([mAprov+' de '+mAll.length,mx.passa_tit?'Sí':'No',mx.titNeeded||'',exc,sim?'Sí':'No']);
+  });
+  var ws1=XLSX.utils.aoa_to_sheet(cap.concat([hdr]).concat(files));
+  ws1['!cols']=hdr.map(function(h,i){return {wch:i===0?34:Math.max(12,Math.min(30,h.length+2))};});
+  // Full 2: estat de cada mòdul per alumne
+  var hdr2=['Alumne'].concat(progData.moduls.map(function(pm){return modNom(pm)+' ('+pm.cursAssignat+')';}));
+  if(hiHaRAE)hdr2.push('RAE (estada a l\'empresa)');
+  var files2=parsedData.map(function(d){
+    var f=[d.nom].concat(d.moduls.map(function(m){return estatModulTxt(d,m);}));
+    if(hiHaRAE)f.push(estatRAETxt(d));
+    return f;
+  });
+  var nota2=[['Estat de cada mòdul sense comptar la RAE, que va a l\'última columna. Entre parèntesis, la nota mitjana del mòdul. Pendent: mòdul d\'un curs que l\'alumne encara no ha fet.']];
+  var ws2=XLSX.utils.aoa_to_sheet(cap.concat(nota2).concat([[]]).concat([hdr2]).concat(files2));
+  ws2['!cols']=hdr2.map(function(h,i){return {wch:i===0?34:18};});
+  var wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws1,'Resultats');
+  XLSX.utils.book_append_sheet(wb,ws2,'Mòduls');
+  var nomF='Promociona_'+(esExemple?'exemple_':'')+cursEsc()+'.xlsx';
+  XLSX.writeFile(wb,nomF);
+}
+
+// ── Millora 5: informe d'un sol alumne ──
+function exportPDFAlumne(idx){
+  var d=parsedData[idx];if(!d)return;
+  document.querySelectorAll('.print-sel').forEach(function(e){e.classList.remove('print-sel');});
+  var row=document.getElementById('stu-row-'+idx),det=document.getElementById('det-'+idx);
+  if(row)row.classList.add('print-sel');
+  if(det){det.classList.add('print-sel');det.style.display='block';}
+  var arr=document.getElementById('arr-'+idx);if(arr)arr.textContent='−';
+  var ok=getOk(d),pct=getPct(d);
+  var modeTxt=mode==='tit'?'Titulació':mode==='promo2'?'Promoció 2n→3r':'Promoció 1r→2n';
+  var res=mode==='tit'?(ok?'Titula':'No titula'):mode==='promo2'?(ok?'Passa a 3r':'No passa a 3r'):(ok?'Passa a 2n':'No passa a 2n');
+  document.getElementById('print-info').textContent='Informe individual · '+modeTxt+' · '+d.nom+' · '+res+(pct!==null?' ('+pct+'%)':'');
+  document.body.classList.add('print-one');
+  setTimeout(function(){window.print();},150);
+}
+window.addEventListener('afterprint',function(){
+  if(!document.body.classList.contains('print-one'))return;
+  document.body.classList.remove('print-one');
+  document.querySelectorAll('.print-sel').forEach(function(e){e.classList.remove('print-sel');});
+  if(parsedData.length)updateSummaryCards();
+});
+
+// ── Millora 6: exemple amb alumnes inventats ──
+/* Fa, dins del navegador, una taula de programació i uns expedients inventats amb el mateix format
+   que els fitxers reals, i els passa per les mateixes funcions de lectura i càlcul. */
+function fitxerXlsx(files,nom){
+  var ws=XLSX.utils.aoa_to_sheet(files);
+  var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Full1');
+  var buf=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+  return new File([buf],nom,{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+var EXEMPLE_MODULS=[
+  {mp:'MP01',codi:'9001',nom:'Fonaments del cicle',h1:99,h2:0,ras:[['RA1','Identifica els elements bàsics',0.4],['RA2','Aplica les tècniques de treball',0.35],['RA3','Compleix les normes de seguretat',0.25]]},
+  {mp:'MP02',codi:'9002',nom:'Tècniques de taller',h1:132,h2:0,ras:[['RA1','Prepara el lloc de treball',0.3],['RA2','Fa operacions de muntatge',0.4],['RA3','Verifica el resultat',0.3]]},
+  {mp:'MP03',codi:'9003',nom:'Anglès tècnic',h1:66,h2:0,ras:[['RA1','Interpreta textos tècnics',0.5],['RA2','Es comunica oralment',0.5]]},
+  {mp:'MP04',codi:'9004',nom:'Projecte del cicle',h1:0,h2:99,ras:[['RA1','Planifica el projecte',0.5],['RA2','Executa i presenta el projecte',0.5]]},
+  {mp:'MP05',codi:'',nom:'Formació en centres de treball',h1:0,h2:0,ras:[]}
+];
+/* Notes de cada alumne inventat: [MP01 RA1..3],[MP02 RA1..3],[MP03 RA1..2]; null = mòdul que no surt a l'expedient */
+var EXEMPLE_ALUMNES=[
+  {nom:'Alumne Exemple A',notes:[[7,6.5,8],[6,7,5.5],[8,9]]},
+  {nom:'Alumne Exemple B',notes:[[5,4.6,6],[6,5,7],['C-6','C-6']]},
+  {nom:'Alumne Exemple C',notes:[[3,4,5],[4.5,6,3],[5,5]]},
+  {nom:'Alumne Exemple D',notes:[[6,6,6],[7,8,6],['NP',5]]},
+  {nom:'Alumne Exemple E',notes:[[9,8,9],null,[7,6]]},
+  {nom:'Alumne Exemple F',notes:[[5,5,5],[5,6,'*N'],[6,7]],extra:true}
+];
+function exempleTaula(){
+  var f=[['CFGM Cicle d\'exemple (dades inventades)'],[],['Mòdul','UF/RA','Nom','','','H 1r','H 2n','% sobre el mòdul']];
+  EXEMPLE_MODULS.forEach(function(m){
+    f.push([m.mp,m.codi,m.nom,'','',m.h1,m.h2,'']);
+    m.ras.forEach(function(ra){f.push(['',ra[0],ra[1],'','','','',ra[2]]);});
+  });
+  f.push(['','','Total hores','','',297,99,'']);
+  return fitxerXlsx(f,'Taula de programació (exemple).xlsx');
+}
+function exempleExpedient(al){
+  var f=[];for(var i=0;i<32;i++)f.push([]);
+  f[14][6]=al.nom;
+  function fila(c,y,ar){var r=[];r[2]=c;r[24]=y;r[43]=ar;f.push(r);}
+  fila('Mòdul','RA','');
+  EXEMPLE_MODULS.slice(0,3).forEach(function(m,mi){
+    var n=al.notes[mi];if(!n)return;
+    fila(m.codi+': '+m.nom,'','');
+    m.ras.forEach(function(ra,ri){fila('',ra[0]+': '+ra[1],n[ri]);});
+  });
+  if(al.extra){fila('9099: Mòdul d\'una altra taula','','');fila('','RA1: Una RA qualsevol',8);}
+  fila('Qualificació mitjana','','');
+  /* Peu de l'expedient: la lectura s'atura tres files abans del final del full */
+  for(var k=0;k<4;k++)f.push(['Peu de l\'expedient (exemple)']);
+  return fitxerXlsx(f,al.nom+'.xlsx');
+}
+function carregaExemple(){
+  if(typeof XLSX==='undefined')return;
+  resetTot();
+  loadProgFile(exempleTaula()).then(function(){
+    if(!progData)return;
+    esExemple=true;
+    renderCtx();
+    goStep1();
+    selectedExpFiles=EXEMPLE_ALUMNES.map(exempleExpedient);
+    renderExpFileList();
+    return calcular();
+  }).then(function(){renderCtx();});
 }
 </script>
 </body>
