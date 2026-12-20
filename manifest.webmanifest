@@ -1,0 +1,21 @@
+{
+  "name": "Aplicacions FP · Jesuïtes El Clot",
+  "short_name": "Aplicacions FP",
+  "description": "Cobertures, revisió de programacions i promoció i titulació dels cicles d'FP.",
+  "lang": "ca",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f3f8",
+  "theme_color": "#6759a2",
+  "icons": [
+    {"src": "compartit/icones/icona-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "compartit/icones/icona-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "compartit/icones/icona-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "Cobertures", "url": "./cobertures/index.html"},
+    {"name": "Programacions", "url": "./programacions/index.html"},
+    {"name": "Passa no passa", "url": "./passa-no-passa/index.html"}
+  ]
+}
