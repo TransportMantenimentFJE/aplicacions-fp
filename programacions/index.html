@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Revisor de programacions</title>
+<link rel="stylesheet" href="../compartit/estil.css">
+<script src="../compartit/barra.js"></script>
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#6759a2">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="../compartit/icones/icona-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="../compartit/icones/icona-180.png">
+<meta name="apple-mobile-web-app-title" content="Aplicacions FP">
+<style>:root{color-scheme:light;box-sizing:border-box;padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+</head>
+<body>
+<div id="fp-barra" data-app="programacions" data-arrel="../"></div>
+<style>
+/* Layout: banda de càrrega (3 passos) → matriu tipus full de revisió (X / –) → fitxa de detall del mòdul seleccionat */
+:root{
+  --bg:#f4f3f8; --panel:#FFFFFF; --panel2:#F7F6FA; --ink:#1b1a24; --muted:#5f5c6e; --line:#d6d3e2;
+  --accent:#6759A2; --accent-soft:#ECE9F6; --brand-grey:#9B9B9B;
+  --ok:#1C7A4C; --ok-soft:#E2F2E9; --err:#B8322A; --err-soft:#F8E3E1; --warn:#9A6514; --warn-soft:#F7EDD9; --na:#9AA8B2;
+  --f-display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --f-body:"Public Sans",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#14131b; --panel:#1d1b27; --panel2:#272434; --ink:#ebe9f2; --muted:#a6a2b6; --line:#353146;
+  --accent:#ADA2E6; --accent-soft:#2A2547; --brand-grey:#8E959B;
+  --ok:#52C68F; --ok-soft:#163627; --err:#F0776D; --err-soft:#3D1D1B; --warn:#E3B14F; --warn-soft:#3A2D14; --na:#5E6F7B; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#14131b; --panel:#1d1b27; --panel2:#272434; --ink:#ebe9f2; --muted:#a6a2b6; --line:#353146;
+  --accent:#ADA2E6; --accent-soft:#2A2547; --brand-grey:#8E959B;
+  --ok:#52C68F; --ok-soft:#163627; --err:#F0776D; --err-soft:#3D1D1B; --warn:#E3B14F; --warn-soft:#3A2D14; --na:#5E6F7B; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.45;padding:0}
+.wrap{max-width:1240px;margin:0 auto;display:grid;gap:20px;padding:20px max(16px,env(safe-area-inset-right,0px)) 48px max(16px,env(safe-area-inset-left,0px))}
+h1,h2,h3{font-family:var(--f-display);font-weight:600;letter-spacing:.01em;text-wrap:balance;margin:0}
+h1{font-size:2rem;line-height:1.05}
+h2{font-size:1.35rem}
+h3{font-size:1.05rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+.mono{font-family:var(--f-mono);font-size:.86em}
+.muted{color:var(--muted)}
+button,.btn{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;padding:7px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+button:hover{border-color:var(--accent)}
+button:focus-visible,label.drop:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+button:disabled{opacity:.5;cursor:default}
+header.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px;border-bottom:3px solid var(--ink);padding-bottom:12px}
+header.top p{margin:4px 0 0;color:var(--muted);max-width:62ch}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.85rem;color:var(--muted);align-items:center}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+/* loaders */
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+label.drop{display:grid;gap:6px;align-content:start;background:var(--panel);border:1.5px dashed var(--line);border-radius:8px;padding:14px;cursor:pointer;min-width:0;transition:border-color .15s,background .15s}
+label.drop:hover,label.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+label.drop input{position:absolute;width:1px;height:1px;opacity:0}
+.step-n{font-family:var(--f-display);font-weight:700;font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.step-t{font-weight:600}
+.step-s{font-size:.85rem;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.chip{font-family:var(--f-mono);font-size:.75rem;padding:2px 7px;border-radius:4px;background:var(--panel2);border:1px solid var(--line)}
+.chip.ok{background:var(--ok-soft);border-color:transparent;color:var(--ok)}
+.banner{background:var(--accent-soft);border-radius:8px;padding:10px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.banner[hidden]{display:none}
+.msg{padding:10px 14px;border-radius:8px;background:var(--err-soft);color:var(--err)}
+/* matrix */
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.bar .acts{display:flex;gap:8px;flex-wrap:wrap}
+.mx-wrap{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+table.mx{border-collapse:collapse;width:100%;font-size:.9rem;font-variant-numeric:tabular-nums}
+.mx th,.mx td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:middle}
+.mx thead th{font-family:var(--f-display);font-weight:600;font-size:.8rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);background:var(--panel2);position:sticky;top:0;white-space:nowrap}
+.mx thead th.c{text-align:center}
+.mx th .xl{display:block;font-family:var(--f-mono);font-size:.68rem;color:var(--na);letter-spacing:0}
+.mx tr.grp td{background:var(--panel2);font-family:var(--f-display);font-weight:600;letter-spacing:.04em;text-transform:uppercase;font-size:.82rem;color:var(--muted)}
+.mx tbody tr.mod{cursor:pointer}
+.mx tbody tr.mod:hover td{background:var(--accent-soft)}
+.mx tbody tr.mod.sel td{background:var(--accent-soft)}
+.mx tbody tr.mod.sel td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+.mx td.code{font-family:var(--f-mono);white-space:nowrap}
+.mx td.name{min-width:200px}
+.mx td.name small{display:block;color:var(--muted);font-size:.78rem;word-break:break-all}
+.mx td.c{text-align:center;padding:4px}
+.cell{display:inline-grid;place-items:center;width:30px;height:26px;border-radius:4px;font-family:var(--f-mono);font-weight:500;font-size:.95rem;position:relative}
+.cell.X{background:var(--ok-soft);color:var(--ok)}
+.cell.F{background:var(--err-soft);color:var(--err)}
+.cell.N{color:var(--na)}
+.cell.w::after{content:"";position:absolute;top:3px;right:3px;width:6px;height:6px;border-radius:50%;background:var(--warn)}
+.cnt{font-family:var(--f-mono);font-size:.8rem;white-space:nowrap}
+.cnt .e{color:var(--err)} .cnt .w{color:var(--warn)}
+.pend{color:var(--na);font-size:.82rem;font-style:italic}
+/* detail */
+#detail{display:grid;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;min-width:0}
+.dhead{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:start}
+.dhead>div{min-width:0}
+.dhead .facts span{overflow-wrap:anywhere;min-width:0}
+.dhead .facts{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:6px;font-size:.88rem;color:var(--muted)}
+.dhead .facts b{color:var(--ink);font-weight:600}
+.dhead .acts{display:flex;gap:8px;flex-wrap:wrap}
+.hours{overflow-x:auto}
+table.ht{border-collapse:collapse;font-size:.88rem;font-variant-numeric:tabular-nums;min-width:100%}
+.ht th,.ht td{padding:5px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.ht th:first-child,.ht td:first-child{text-align:left}
+.ht thead th{font-family:var(--f-display);font-size:.78rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.ht td.bad{color:var(--err);font-weight:600;background:var(--err-soft)}
+.ht tfoot td{font-weight:600}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px}
+.colcard{border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:var(--panel);min-width:0}
+.colcard header{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+.colcard header .xl{font-family:var(--f-mono);font-size:.72rem;color:var(--na);margin-left:auto}
+.colcard ul{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.colcard li{display:grid;grid-template-columns:18px 1fr;gap:6px;font-size:.88rem;line-height:1.35}
+.colcard li .i{font-family:var(--f-mono);font-weight:600;text-align:center}
+.colcard li.err .i{color:var(--err)} .colcard li.warn .i{color:var(--warn)} .colcard li.ok .i{color:var(--ok)} .colcard li.info .i{color:var(--muted)}
+.colcard li.ok,.colcard li.info{color:var(--muted)}
+.colcard li span{min-width:0;overflow-wrap:anywhere}
+.rv{font-family:var(--f-mono);font-size:.75rem;padding:1px 6px;border-radius:4px;background:var(--accent-soft);color:var(--accent);margin-left:6px}
+.diff{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:10px}
+.diff ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px;font-size:.86rem}
+.diff li{overflow-wrap:anywhere}
+.diff .fx li{color:var(--ok)} .diff .nw li{color:var(--err)} .diff li.muted{color:var(--muted)}
+table.hist{border-collapse:collapse;font-size:.86rem;font-variant-numeric:tabular-nums;margin-top:10px}
+.hist td,.hist th{padding:4px 12px 4px 0;border-bottom:1px solid var(--line);text-align:left}
+.hist th{font-family:var(--f-display);font-size:.75rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:600}
+label.btn input{position:absolute;width:1px;height:1px;opacity:0}
+label.btn{position:relative}
+label.btn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.brandbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;background:#FFFFFF;border-radius:8px;padding:12px 16px;border:1px solid var(--line)}
+.brandbar .logo{height:64px;width:auto;max-width:100%}
+.brandbar{background:none;border:0;padding:0;border-radius:0}
+.brandbar .logo{display:none}
+.brandbar .dept{text-align:left!important;color:var(--muted)!important;font-size:.85rem!important;}
+.brandbar .dept{font-family:var(--f-display);font-weight:600;font-size:.95rem;letter-spacing:.04em;text-transform:uppercase;color:#6759A2;text-align:right;line-height:1.25}
+header.top{border-bottom-color:var(--accent)!important}
+.fxbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;border-radius:0;padding:5px 11px;font-weight:500}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--panel)}
+ol.fx{list-style:none;margin:0;padding:0;display:grid;gap:0}
+ol.fx>li{display:grid;grid-template-columns:34px 1fr;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+ol.fx>li:first-child{border-top:0}
+ol.fx .n{font-family:var(--f-mono);font-weight:600;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:.8rem}
+ol.fx li.err .n{background:var(--err-soft);color:var(--err)} ol.fx li.warn .n{background:var(--warn-soft);color:var(--warn)}
+ol.fx .b{min-width:0;display:grid;gap:4px}
+ol.fx .top{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;font-size:.82rem;color:var(--muted)}
+ol.fx .tag{font-family:var(--f-mono);font-size:.72rem;padding:1px 6px;border-radius:4px;background:var(--panel2);border:1px solid var(--line);color:var(--ink)}
+ol.fx .where{overflow-wrap:anywhere}
+ol.fx .where b{color:var(--ink);font-weight:600}
+ol.fx .what{margin:0;font-weight:500;overflow-wrap:anywhere}
+ol.fx .todo{margin:0;font-size:.9rem;overflow-wrap:anywhere}
+ol.fx .todo b{color:var(--accent)}
+button.find{justify-self:start;font-weight:500;font-size:.8rem;padding:3px 9px;max-width:100%;text-align:left}
+button.find span{font-family:var(--f-mono);overflow-wrap:anywhere}
+.finds{display:flex;flex-wrap:wrap;gap:6px}
+.histwrap{overflow-x:auto;max-width:100%}
+.colcard li small.on{display:block;color:var(--muted);font-size:.78rem}
+.empty{padding:28px;text-align:center;color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:6px;font-size:.9rem;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
+.toast.on{opacity:1}
+textarea.fallback{width:100%;min-height:120px;font-family:var(--f-mono);font-size:.8rem;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px}
+/* resum de càrrega */
+.loadlog{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:12px 14px;display:grid;gap:8px}
+.ll-h{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.ll{border-radius:6px;padding:8px 10px;background:var(--panel2);font-size:.88rem}
+.ll.err{background:var(--err-soft)} .ll.err>b{color:var(--err)} .ll.warn{background:var(--warn-soft)} .ll.warn>b{color:var(--warn)}
+.ll p{margin:4px 0 0} .ll ul{margin:4px 0 0;padding-left:18px} .ll li{overflow-wrap:anywhere}
+/* cicle */
+.cycbar{display:grid;grid-template-columns:auto 1fr;gap:12px 20px;align-items:start;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:14px 16px}
+.cyc-l{display:grid;gap:6px}
+.seg.cyc{flex-wrap:wrap}
+.seg.cyc button{padding:7px 14px;font-weight:600;display:inline-grid;line-height:1.1;text-align:center}
+.seg.cyc button small{font-family:var(--f-mono);font-size:.68rem;font-weight:400;opacity:.75}
+.seg.cyc button+button{border-left:1px solid var(--line)}
+.cyc-st{min-width:0;display:grid;gap:6px;font-size:.92rem}
+.cyc-st p{margin:0}
+.chip.bad{background:var(--err-soft);border-color:transparent;color:var(--err)}
+.chipx{font:inherit;line-height:1;margin-left:4px;padding:0 3px;border:0;border-radius:3px;background:transparent;color:inherit;cursor:pointer}.chipx:hover{background:rgba(0,0,0,.12)}
+.chip.cur{outline:2px solid var(--accent);outline-offset:1px}
+.cyc-warn{background:var(--warn-soft);color:var(--warn);border-radius:6px;padding:7px 10px;font-size:.86rem}
+@media (max-width:720px){.cycbar{grid-template-columns:1fr}}
+/* criteris */
+details.crit>summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;list-style:none}
+details.crit>summary::-webkit-details-marker{display:none}
+details.crit>summary h2::before{content:"▸ ";color:var(--accent)}
+details.crit[open]>summary h2::before{content:"▾ "}
+#critBody{margin-top:12px;display:grid;gap:12px}
+#critBody>p{margin:0}
+.crit-legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:.88rem}
+.crit-legend span{display:inline-flex;gap:6px;align-items:center}
+.refs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.ref{border:1px solid var(--line);border-radius:6px;padding:8px 10px;background:var(--panel2)}
+.ref p{margin:6px 0 0;font-size:.84rem;color:var(--muted)}
+.reftag{display:inline-block;font-size:.74rem;font-weight:600;padding:1px 7px;border-radius:10px;background:var(--accent-soft);color:var(--accent);white-space:nowrap}
+.reftag.r-CUR{background:var(--ok-soft);color:var(--ok)} .reftag.r-FULL{background:var(--warn-soft);color:var(--warn)} .reftag.r-INT{background:var(--panel2);color:var(--ink);border:1px solid var(--line)}
+.reftag.off{background:var(--err-soft);color:var(--err)}
+.critgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:10px}
+.critcol{border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-width:0}
+.critcol header{display:flex;gap:8px;align-items:center}
+.critcol h4{margin:0;font-family:var(--f-display);font-weight:600;font-size:1rem}
+.critcol .tag{font-family:var(--f-mono);font-size:.72rem;padding:1px 6px;border-radius:4px;background:var(--panel2);border:1px solid var(--line)}
+.reflist{font-size:.8rem;color:var(--muted);margin:6px 0;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.critcol ul{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.critcol li{display:grid;grid-template-columns:30px 1fr;gap:4px;font-size:.84rem;line-height:1.35}
+.critcol li span{min-width:0;overflow-wrap:anywhere}
+.sv{font-family:var(--f-mono);font-weight:600;font-size:.75rem;text-align:center}
+.sv-err{color:var(--err)} .sv-warn{color:var(--warn)} .sv-both{color:var(--muted)}
+details.how{margin-top:8px;border-top:1px dashed var(--line);padding-top:6px}
+details.how>summary{cursor:pointer;font-size:.8rem;color:var(--accent);font-weight:600}
+details.how .critcol{border:0;padding:6px 0 0}
+details.how .critcol header{display:none}
+/* informe */
+body.rp-open{overflow:hidden}
+.rp{position:fixed;inset:0;z-index:30;background:var(--bg);overflow:auto;display:grid;align-content:start}
+.rp-bar{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end;padding:12px max(16px,env(safe-area-inset-left,0px));background:var(--panel);border-bottom:1px solid var(--line)}
+.rp-bar label.f{display:grid;gap:3px;font-size:.78rem;color:var(--muted);font-weight:600;min-width:0}
+.rp-bar select,.rp-bar input[type=text],.rp-bar input[type=date]{font:inherit;font-size:.92rem;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 8px;max-width:100%}
+.rp-bar select{max-width:min(420px,100%)}
+.rp-bar label.ck{display:inline-flex;gap:6px;align-items:center;font-size:.9rem;padding-bottom:7px}
+.rp-acts{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
+.rp-paper{background:#fff;color:#1B1A26;max-width:860px;width:calc(100% - 32px);margin:20px auto 48px;padding:32px 36px;border-radius:6px;box-shadow:0 2px 14px rgba(0,0,0,.18)}
+@media (max-width:600px){.rp-paper{padding:18px 14px;width:calc(100% - 16px)}}
+@media print{
+  body.rp-open{background:#fff!important;padding:0!important;overflow:visible}
+  body.rp-open .wrap,body.rp-open .rp-bar,.toast,textarea.fallback{display:none!important}
+  body.rp-open .rp{position:static;overflow:visible;background:#fff}
+  .rp-paper{box-shadow:none;margin:0;max-width:none;width:auto;padding:0;border-radius:0}
+  .rp-mod+.rp-mod{break-before:page;page-break-before:always;margin-top:0!important}
+  @page{margin:16mm 14mm}}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+@media (max-width:520px){h1{font-size:1.6rem}.cols{grid-template-columns:1fr}}
+/* Mòbil (pas 4): codi i nom del mòdul fixos a l'esquerra de la taula; la resta llisca de costat */
+@media (max-width:560px){
+  .wrap{padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
+  .cyc{display:grid;grid-template-columns:1fr 1fr}
+  .cyc button:nth-child(odd){border-left:0}
+  .cyc button:nth-child(n+3){border-top:1px solid var(--line)}
+  .mx th,.mx td{padding:6px 6px}
+  .mx td.code,.mx thead th:nth-child(1){position:sticky;left:0;z-index:1;width:52px;min-width:52px;max-width:52px;overflow:hidden;text-overflow:ellipsis;background:var(--panel)}
+  .mx td.name,.mx thead th:nth-child(2){position:sticky;left:52px;z-index:1;min-width:140px;max-width:140px;background:var(--panel);box-shadow:1px 0 0 var(--line)}
+  .mx thead th:nth-child(1),.mx thead th:nth-child(2){z-index:3;background:var(--panel2)}
+  .mx td.name small{display:none}
+  .mx tbody tr.mod.sel td.code,.mx tbody tr.mod.sel td.name,.mx tbody tr.mod:hover td.code,.mx tbody tr.mod:hover td.name{background:linear-gradient(var(--accent-soft),var(--accent-soft)) var(--panel)}
+  .mx tr.grp .grp-t{position:sticky;left:6px}
+}
+</style>
+
+<div class="wrap">
+  <div class="brandbar"><img class="logo" alt="Jesuïtes El Clot · Escola del Clot · Ciutadania, compromís i servei" src="data:image/png;base64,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"><span class="dept">Departament d'Automoció<br>Formació Professional · Curs 2026-27</span></div>
+  <header class="top">
+    <div>
+      <h1>Revisor de programacions</h1>
+      <p>Llegeix les programacions (.docx), les contrasta amb el currículum oficial i omple les columnes J–S del full de revisió.</p>
+    </div>
+    <div class="legend" aria-label="Llegenda">
+      <span><i class="cell X">X</i> correcte</span>
+      <span><i class="cell F">–</i> incorrecte</span>
+      <span><i class="cell X w">X</i> correcte amb avisos</span>
+      <span><i class="cell N">·</i> no aplicable</span>
+    </div>
+  </header>
+
+  <section class="cycbar" aria-label="Cicle formatiu">
+    <div class="cyc-l"><span class="step-n">Cicle formatiu a revisar</span>
+      <div class="seg cyc" id="cycSeg" role="group" aria-label="Cicle formatiu"></div></div>
+    <div class="cyc-st" id="cycStatus"></div>
+  </section>
+
+  <section class="steps" aria-label="Fitxers">
+    <label class="drop" id="dropCurr">
+      <span class="step-n">Pas 1 · Currículum</span>
+      <span class="step-t">Documents MP_ del currículum (.docx)</span>
+      <span class="step-s" id="currHint">MP_TM10, MP_TMA0, MP_TMB0. Es guarden en aquest navegador: només cal carregar-los un cop.</span>
+      <input type="file" id="inCurr" accept=".docx" multiple>
+      <span class="chips" id="currChips"></span>
+    </label>
+    <label class="drop" id="dropXls">
+      <span class="step-n">Pas 2 · Full de revisió</span>
+      <span class="step-t">Revisió de les programacions (.xlsx)</span>
+      <span class="step-s">Opcional. Aporta la llista de mòduls, el professorat i el curs de cada mòdul. Pots carregar-ne diversos (p. ex. EMV-AUT i TMA).</span>
+      <input type="file" id="inXls" accept=".xlsx,.xls" multiple>
+      <span class="chips" id="xlsChips"></span>
+    </label>
+    <label class="drop" id="dropProg">
+      <span class="step-n">Pas 3 · Programacions</span>
+      <span class="step-t">Programacions dels mòduls (.docx)</span>
+      <span class="step-s" id="progHint">Pots arrossegar-ne moltes alhora. Una versió nova d'un mòdul ja revisat substitueix l'anterior i en guarda l'historial.</span>
+      <input type="file" id="inProg" accept=".docx" multiple>
+      <span class="chips" id="progChips"></span>
+    </label>
+  </section>
+
+  <div class="banner" id="demoBanner" hidden>
+    <span id="demoText"></span>
+    <button id="btnClear" type="button">Començar de zero</button>
+  </div>
+  <div id="errors"></div>
+  <section class="loadlog" id="loadLog" hidden aria-live="polite"></section>
+
+  <details class="card crit" id="crit">
+    <summary><h2>Criteris de revisió</h2><span class="muted">Què es comprova a cada columna, contra quin document i quan és correcte</span></summary>
+    <div id="critBody"></div>
+  </details>
+
+  <section class="bar">
+    <h2 id="stTitle">Estat de la revisió</h2>
+    <div class="acts">
+      <button type="button" id="btnWipe">Esborrar-ho tot</button>
+      <button type="button" id="btnCopyAll">Copiar taula per a Excel</button>
+      <button type="button" id="btnExport" hidden>Descarregar informe (.xlsx)</button>
+      <button type="button" id="btnFillXl" title="Escriu X / - a les columnes J–S, les dates de revisió (U–X) i les observacions (Y) al full de revisió original, sense canviar-ne el format">Actualitzar el full de revisió</button>
+      <button type="button" id="btnRpAll" class="primary">Informes per al professorat</button>
+    </div>
+  </section>
+  <div class="mx-wrap"><table class="mx" id="matrix"></table></div>
+
+  <section id="detail"></section>
+  <textarea class="fallback" id="fallback" hidden aria-label="Text per copiar"></textarea>
+</div>
+<div class="rp" id="report" hidden role="dialog" aria-label="Informe per al professorat">
+  <div class="rp-bar">
+    <label class="f">Destinatari <select id="rpSel"></select></label>
+    <label class="f">Revisat per <input id="rpRev" type="text" placeholder="Nom del revisor/a"></label>
+    <label class="f">Lliurar abans de <input id="rpDue" type="date"></label>
+    <label class="ck"><input type="checkbox" id="rpWarn"> Incloure recomanacions</label>
+    <div class="rp-acts">
+      <button type="button" id="rpPrint" class="primary">Imprimir / Desar PDF</button>
+      <button type="button" id="rpCopy">Copiar per al correu</button>
+      <button type="button" id="rpDl">Descarregar (.html)</button>
+      <button type="button" id="rpClose">Tancar</button>
+    </div>
+  </div>
+  <div class="rp-paper" id="rpDoc"></div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="../compartit/lib/jszip.min.js"></script>
+<script src="../compartit/lib/xlsx.full.min.js"></script>
+<script type="application/json" id="seed">null</script>
+<script>
+"use strict";
+/* ================= utilitats ================= */
+const NS_W='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+const norm=s=>String(s??'').replace(/[\u2018\u2019\u0060\u00B4\u02BC]/g,"'").replace(/[\u00A0\u2007\u202F]/g,' ').replace(/[\u2013\u2014]/g,'-').replace(/[ \t]+/g,' ').trim();
+const canon=s=>norm(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/l\s*[·.]\s*l/g,'ll').replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();
+function sim(a,b){a=canon(a);b=canon(b);if(!a||!b)return 0;if(a===b)return 1;if(a.length<2||b.length<2)return 0;
+  const bg=s=>{const m=new Map();for(let i=0;i<s.length-1;i++){const g=s.slice(i,i+2);m.set(g,(m.get(g)||0)+1)}return m};
+  const A=bg(a),B=bg(b);let n=0;for(const[g,c]of A)if(B.has(g))n+=Math.min(c,B.get(g));return 2*n/((a.length-1)+(b.length-1))}
+const num=s=>{const m=String(s??'').match(/-?\d+(?:[.,]\d+)?/);return m?parseFloat(m[0].replace(',','.')):null};
+const fmt=n=>n==null||isNaN(n)?'—':(Math.round(n*100)/100).toString().replace('.',',');
+const near=(a,b,t=0.01)=>Math.abs(a-b)<=t;
+const pad4=n=>String(n).padStart(4,'0');
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const stripRA=s=>norm(s).replace(/^RA\s*\d+\s*[:.\-]?\s*/i,'').replace(/^\d+\s*[.)]\s*/,'').replace(/[.\s]+$/,'');
+const roman=s=>{s=String(s).toUpperCase();return({I:1,II:2,III:3,IV:4,'1':1,'2':2,'3':3,'4':4})[s]||null};
+const CYCLES={TM10:{alias:/EMV|TM10|electromec/i,level:'CFPM',label:'GM EMV',name:'Electromecànica de vehicles automòbils'},TMA0:{alias:/AUT|TMA0|automoci/i,level:'CFPS',label:'GS AUT',name:'Automoció'},TMB0:{alias:/TMB|TMA(?!0)|AER|TMB0|turbina|aeromec/i,level:'CFPS',label:'GS TMA',name:"Manteniment aeromecànic d'avions amb motor de turbina"}};
+const cycleFrom=s=>{for(const k in CYCLES)if(CYCLES[k].alias.test(s||''))return k;return null};
+
+const COLS=[
+  {k:'noms',xl:'J',label:'Noms',full:'Noms correctes'},
+  {k:'codis',xl:'K',label:'Codis',full:'Codis correctes'},
+  {k:'hores',xl:'L',label:'Hores',full:"Nombre d'hores correcte"},
+  {k:'ras',xl:'M',label:'RA',full:'Hi són tots els RA'},
+  {k:'cont',xl:'N',label:'Cont.',full:'Hi són tots els continguts'},
+  {k:'ca',xl:'O',label:'CA',full:'Hi són tots els CA'},
+  {k:'qra',xl:'P',label:'Qual. RA',full:'Qualificació del RA correcta'},
+  {k:'qmp',xl:'Q',label:'Qual. MP',full:'Qualificació del MP correcta'},
+  {k:'ass',xl:'R',label:'80-20',full:"Norma d'assistència 80-20"},
+  {k:'est',xl:'S*',label:'Estruct.',full:'Estructura i format (compta per a S)'}
+];
+
+/* ================= criteris de revisió =================
+   Fonts de referència amb què es contrasta cada comprovació. */
+const REFS={
+  CUR:{t:'Currículum oficial del cicle',d:"Documents MP_ de la Generalitat (pas 1): noms, codis, hores, RA, CA i continguts oficials de cada mòdul."},
+  FULL:{t:'Full de revisió del departament',d:'Excel del pas 2: llista de mòduls, professor/a responsable i curs.'},
+  MODEL:{t:'Model de programació del centre',d:"Estructura i apartats obligatoris de la plantilla de l'Escola del Clot (capçalera, referència, apartats, signatures, norma 80-20…)."},
+  INT:{t:'Coherència interna',d:'Les xifres i referències del document han de quadrar entre elles (sumes d\'hores, percentatges, numeració).'}};
+/* Per a cada columna: fonts i llista de comprovacions [què es mira, quan és error / avís, gravetat] */
+const CRIT={
+  noms:{refs:['CUR','FULL'],c:[
+    ['Nom del mòdul al títol',"Ha de coincidir amb el nom oficial (≥ 93 % de semblança, sense tenir en compte majúscules, accents ni puntuació). Si no → error.",'err'],
+    ["Enunciat de cada RA (taula resum i apartat de programació)","Ha de ser el text del currículum. Diferència petita (80–96 %) → avís; més gran → error.",'both'],
+    ['Nom del mòdul al full de revisió','Si no s\'assembla al del document → avís.','warn'],
+    ["Títol de cada taula d'activitats","Ha de reproduir l'enunciat del RA. Si no → avís.",'warn']]},
+  codis:{refs:['CUR','MODEL','FULL'],c:[
+    ['Títol amb codi',"Ha d'existir el títol «MP 457: Nom del mòdul.» i el codi ha d'existir al currículum.",'err'],
+    ['Nom del fitxer','El codi del nom del fitxer (PRG_EMV_MP457_…) ha de coincidir amb el del títol.','err'],
+    ['Codi GenCat',"Ha d'aparèixer (p. ex. «CFPM TM10»), amb el cicle i el nivell (CFPM grau mitjà / CFPS grau superior) correctes.",'err'],
+    ['Referència Escola del Clot',"Ha d'existir i contenir el codi del mòdul (EC-CU-EFP-…-MP457-…).",'err'],
+    ['Taula de RA','El codi de la capçalera de la taula ha de ser el del mòdul.','err'],
+    ['Full de revisió','Si el mòdul no es troba al full → avís.','warn']]},
+  hores:{refs:['CUR','INT'],c:[
+    ['Durada MP',"La línia «Durada MP» ha d'existir i les hores totals, al centre i a l'empresa han de ser les del currículum.",'err'],
+    ['Taula resum de RA',"La suma de les hores dels RA ha de ser igual a les hores al centre. La capçalera pot indicar les hores totals del mòdul (centre + empresa) o només les del centre.",'err'],
+    ['Nuclis / unitats','Per a cada RA, la suma dels seus NF/UT ha de ser igual a les hores del RA.','err'],
+    ['Activitats','Per a cada RA, la suma de les activitats ha de ser igual a les hores del RA, i la de cada unitat a la seva capçalera.','err'],
+    ['Distribució del mòdul',"Ha d'existir i ha d'incloure tots els RA. Les files dels RA han de quadrar amb la taula resum i sumar les hores al centre. Si el mòdul té estada a l'empresa, hi ha d'haver una fila «RAE» amb aquestes hores; el total de la taula és llavors centre + empresa.",'err'],
+    ['Setmanes',"Les hores del RA han de cabre en les seves setmanes: setmanes × hores setmanals ha de ser igual o més gran que les hores del RA (error si no hi caben; un RA pot fer servir només part de les hores setmanals). H/setmana × setmanes del curs ha de donar el total de la fila (avís).",'both'],
+    ['Activitats sense hores','Activitats sense hores indicades → avís.','warn']]},
+  ras:{refs:['CUR','MODEL'],c:[
+    ["Taula «Resultats d'aprenentatge | Durada»","Ha d'existir.",'err'],
+    ['RA del currículum',"Hi han de ser tots, i cap que no existeixi.",'err'],
+    ['Desenvolupament de cada RA',"Cada RA ha de tenir: fila a la taula de nuclis/unitats, taula d'activitats, taula de qualificació i enunciat + CA a l'apartat de programació.",'err']]},
+  cont:{refs:['CUR','INT'],c:[
+    ['Llista de continguts',"Ha d'existir l'apartat «Continguts:».",'err'],
+    ['Continguts del currículum',"Hi han de ser tots (text igual, inclòs o ≥ 82 % de semblança).",'err'],
+    ['Referències a les activitats','Els números de la columna «Cont.» han d\'existir al currículum.','err'],
+    ['Sense currículum carregat','Cada contingut declarat ha de citar-se en alguna activitat → si no, avís.','warn']]},
+  ca:{refs:['CUR','INT'],c:[
+    ['Llista de CA de cada RA','Hi han de ser tots els CA del currículum, sense cap de més.','err'],
+    ['Redacció dels CA','Ha de ser la del currículum: diferència petita (85–97 %) → avís; més gran → error.','both'],
+    ['Avaluació dels CA',"Cada CA s'ha d'avaluar com a mínim en una activitat (columna «CA»).",'err'],
+    ['Referències a les activitats',"Els CA citats han d'existir i ser del RA de la taula; la columna «RA» ha de ser la del RA de la taula.",'err']]},
+  qra:{refs:['MODEL','INT'],c:[
+    ['Taula de qualificació',"Cada taula d'activitats ha d'anar seguida de la seva taula de qualificació, amb una fila «RAx» del RA correcte.",'err'],
+    ['Percentatges','Els percentatges de la fila han de sumar el que indica la capçalera (o 100 %).','err'],
+    ['Instruments',"Els instruments de les activitats i les columnes de la taula han de coincidir → si no, avís.",'warn'],
+    ['Format','Decimals barrejats (punt i coma) o taules fora de lloc → avís.','warn'],
+    ['Recuperació',"Ha d'esmentar-se com es recuperen els RA no superats → si no, avís.",'warn']]},
+  qmp:{refs:['MODEL','INT'],c:[
+    ['Apartat i fórmula',"Ha d'existir l'apartat «Avaluació i qualificació del mòdul» amb la fórmula QM = … × RA1 + … escrita com a text.",'err'],
+    ['Pesos','Els pesos han de sumar 1 (100 %), incloure tots els RA i cap que no existeixi.','err'],
+    ['Coherència amb les taules','El pes de cada RA a la fórmula ha de ser igual a la suma de les capçaleres de les seves taules de qualificació.','err'],
+    ['Ponderació per hores',"Si el text diu que es pondera per hores, la fórmula ho ha de fer → si no, avís.",'warn'],
+    ['Superar cada RA',"Ha d'indicar que cal superar cada RA amb un 5 o més → si no, avís.",'warn']]},
+  ass:{refs:['MODEL'],c:[
+    ["Norma d'assistència 80-20","Ha d'aparèixer un paràgraf amb el 80 % d'assistència mínima i el 20 % de faltes. Si no hi és → error; si només hi ha el 80 % → avís.",'both']]},
+  est:{refs:['MODEL','FULL'],c:[
+    ['Apartats obligatoris',"Hi han de ser tots, en aquest ordre: Relació d'unitats · Estratègies metodològiques · Distribució · Organització · Avaluació i qualificació · Espais i equipaments · Programació de RA. Falta → error; desordenat → avís.",'both'],
+    ['Apartats de cada RA',"Després de cada taula d'activitats: c) Metodologia, d) Instruments d'avaluació, e) Espais, equipaments i recursos.",'err'],
+    ['Taula de signatures','Ha de tenir Elaboració, Revisió i Aprovació. Si l\'autor no coincideix amb el full → avís.','both'],
+    ['Curs','El curs indicat ha de coincidir amb el full de revisió (error); si no s\'indica → avís.','both'],
+    ['Redacció',"Text en castellà, «unitat formativa» (nomenclatura antiga), marques [PENDENT], referències d'un altre cicle, títols d'activitat repetits, graella de setmanes absent → avís.",'warn']]}};
+const SEV_TXT={err:'Error → la columna queda «–»',warn:'Avís → no impedeix la «X»',both:'Error o avís segons el cas'};
+
+/* ================= lectura .docx ================= */
+const kids=(el,ln)=>[...el.children].filter(c=>c.localName===ln);
+const kid=(el,ln)=>[...el.children].find(c=>c.localName===ln);
+const attr=(el,n)=>el.getAttributeNS(NS_W,n)||el.getAttribute('w:'+n);
+function nodeText(el){let o='';const w=n=>{for(const c of n.children){const l=c.localName;
+  if(l==='t')o+=c.textContent;else if(l==='tab')o+='\t';else if(l==='br'||l==='cr')o+='\n';
+  else if(l==='del'||l==='delText'||l==='instrText'||l==='rPr'||l==='pPr')continue;else w(c)}};w(el);return o}
+function pBlock(p){const pPr=kid(p,'pPr');let numbered=false,style='';
+  if(pPr){numbered=!!kid(pPr,'numPr');const st=kid(pPr,'pStyle');if(st)style=attr(st,'val')||''}
+  if(/list ?number|llista ?num/i.test(style))numbered=true;
+  return{type:'p',text:norm(nodeText(p).replace(/\n/g,' ')),numbered,style}}
+function tBlock(tbl){const rows=[];for(const tr of kids(tbl,'tr')){const raw=[],grid=[];
+  for(const tc of kids(tr,'tc')){const pr=kid(tc,'tcPr');let span=1,vm=null;
+    if(pr){const g=kid(pr,'gridSpan');if(g)span=parseInt(attr(g,'val'))||1;const v=kid(pr,'vMerge');if(v)vm=attr(v,'val')||'continue'}
+    const lines=kids(tc,'p').map(p=>norm(nodeText(p).replace(/\n/g,' '))).filter(Boolean);
+    const text=lines.join('\n');raw.push(text);grid.push({text,lines,vm});for(let i=1;i<span;i++)grid.push({text,lines,vm,cont:true})}
+  rows.push({raw,grid})}return{type:'t',rows}}
+async function readDocx(buf){
+  const zip=await JSZip.loadAsync(buf);const f=zip.file('word/document.xml');
+  if(!f)throw new Error('no és un document Word (.docx) vàlid');
+  const doc=new DOMParser().parseFromString(await f.async('string'),'application/xml');
+  const body=doc.getElementsByTagNameNS(NS_W,'body')[0];const out=[];
+  const visit=par=>{for(const c of par.children){const l=c.localName;
+    if(l==='p')out.push(pBlock(c));else if(l==='tbl')out.push(tBlock(c));
+    else if(l==='sdt'){const sc=kid(c,'sdtContent');if(sc)visit(sc)}}};
+  visit(body);return out}
+
+/* ================= currículum ================= */
+function parseCurriculum(blocks,fileName){
+  const L=[];for(const b of blocks){if(b.type==='p'){if(b.text)L.push({t:b.text,num:b.numbered})}
+    else for(const r of b.rows)for(const c of r.grid){if(c.cont)continue;for(const l of c.lines)L.push({t:l,num:false})}}
+  const head=L.slice(0,6).map(x=>x.t).join(' ');
+  let code=(fileName.match(/MP_([A-Z0-9]{4})_/i)||[])[1];code=code?code.toUpperCase():cycleFrom(head+' '+fileName);
+  const cyc={code,name:(head.match(/:\s*([^:]+?)(?:\s{2}|$)/)||[])[1]||'',level:/grau superior/i.test(head)?'CFPS':/grau mitj/i.test(head)?'CFPM':(CYCLES[code]||{}).level,modules:{}};
+  let cur=null,mode='head',ra=null,blk=null;
+  for(const{t:raw,num}of L){const t=raw.replace(/^[-–•]\s*/,'');let m;
+    if(/Activitats formatives per a l'estada/i.test(t)){cur=null;continue}
+    if((m=t.match(/^(\d{3,4})\s*[.)]?\s+([A-ZÀ-ÚÏa-zà-ú].{2,})$/))&&!/^\d{1,2}[.,]\d/.test(t)){
+      const c=pad4(m[1]);cur=cyc.modules[c]||(cyc.modules[c]={code:c,name:'',ras:[],conts:[]});
+      cur.name=m[2].replace(/[.\s]+$/,'').trim();mode='head';ra=null;blk=null;continue}
+    if(/^M[òo]dul professional optatiu/i.test(t)){cur=cyc.modules.OPT||(cyc.modules.OPT={code:'OPT',name:'Mòdul professional optatiu',ras:[],conts:[]});mode='head';continue}
+    if(!cur)continue;
+    if((m=t.match(/^Durada\s*:?\s*(\d+)/i))&&mode==='head'){cur.total=+m[1];continue}
+    if((m=t.match(/centre educatiu\s*:?\s*(\d+)/i))&&mode==='head'){cur.centre=+m[1];continue}
+    if((m=t.match(/estada a l'empresa\s*:?\s*(\d+)/i))&&mode==='head'){cur.empresa=+m[1];continue}
+    if(/^Resultats d'aprenentatge/i.test(t)){mode='ra';continue}
+    if(/^Criteris d'\s*avaluaci/i.test(t)){mode='ca';continue}
+    if(/^Continguts/i.test(t)){mode='cont';blk=null;continue}
+    if(mode==='ra'||mode==='ca'){
+      const caM=t.match(/^(\d{1,2})\s*[.,]\s*(\d{1,2})\.?\s*(.+)/);
+      const raM=!caM&&(t.match(/^RA\s*(\d{1,2})\s*[:.]?\s*(.{10,})/i)||t.match(/^(\d{1,2})\s*[.)]\s+(.{10,})/)||t.match(/^(\d{1,2})\s+([A-ZÀ-Ú][a-zà-ú].{15,})/));
+      if(raM){ra={n:+raM[1],text:raM[2].trim(),cas:[]};cur.ras.push(ra);mode='ra';continue}
+      if(mode==='ca'&&ra){if(caM)ra.cas.push({id:`${+caM[1]}.${+caM[2]}`,text:caM[3].trim()});
+        else ra.cas.push({id:`${ra.n}.${ra.cas.length+1}`,text:t,auto:true})}
+      continue}
+    if(mode==='cont'){
+      const it=t.match(/^(\d{1,2})\s*\.\s*(\d{1,2})\.?\s*(.+)/);
+      if(it){blk=blk&&blk.n===+it[1]?blk:(cur.conts.find(b=>b.n===+it[1])||blk);
+        if(!blk){blk={n:+it[1],text:'',items:[]};cur.conts.push(blk)}blk.items.push({id:`${+it[1]}.${+it[2]}`,text:it[3].trim()});continue}
+      const bm=t.match(/^(\d{1,2})\s*\.?\s+(.+)/);
+      if(bm){blk={n:+bm[1],text:bm[2].replace(/:$/,'').trim(),items:[]};cur.conts.push(blk);continue}
+      if(blk)blk.items.push({id:`${blk.n}.${blk.items.length+1}`,text:t,auto:true})}
+  }
+  return cyc}
+
+/* ================= full de revisió ================= */
+function parseExcel(wb){const rows=[],sheets=[];
+  for(const name of wb.SheetNames){const A=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,blankrows:true,defval:null});
+    let h=-1;for(let i=0;i<Math.min(A.length,15);i++)if((A[i]||[]).some(v=>typeof v==='string'&&/Professor que lliura/i.test(v))){h=i;break}
+    if(h<0)continue;const hdr=A[h];const cProf=hdr.findIndex(v=>typeof v==='string'&&/Professor/i.test(v));const cName=cProf-1,cCode=1;
+    const title=((A[0]||[]).find(v=>typeof v==='string')||name).trim();const cycle=cycleFrom(title+' '+name);
+    let group=1,seen=false;
+    for(let i=h+1;i<A.length;i++){const r=A[i]||[];const code=r[cCode],nm=r[cName],prof=r[cProf];
+      if(typeof nm==='string'&&/item\s+(in)?correcte/i.test(nm))break;
+      const empty=(code==null||code==='')&&(nm==null||nm==='');
+      if(empty){if(seen){group++;seen=false}continue}
+      seen=true;rows.push({sheet:name,title,cycle,row:i+1,code:code==null?'':String(code).trim(),name:norm(nm||''),prof:norm(prof||''),curs:group})}
+    sheets.push({name,title,cycle})}
+  return{rows,sheets}}
+function optNum(s){const m=String(s||'').match(/(?:optatiu|opt)[\s_]*(?:professional\s*)?(IV|I{1,3}|\d)(?![a-z])/i);return m?roman(m[1]):null}
+const cursOf=R=>(R&&R.meta&&R.meta.course)||(R&&R.excel&&R.excel.curs)||null;
+const ORD=n=>({1:'1r',2:'2n',3:'3r',4:'4t'})[n]||`${n}è`;
+const courseNum=t=>{t=String(t).toLowerCase();return({primer:1,segon:2,tercer:3,quart:4})[t]||+t};
+function matchExcel(rep,excel){if(!excel)return null;
+  const cyc=rep.meta.cycle||rep.meta.fileCycle||rep.meta.assumedCycle;const pool=excel.rows.filter(r=>!cyc||!r.cycle||r.cycle===cyc);
+  if(rep.meta.optatiu){const n=optNum(rep.meta.titleName)||optNum(rep.meta.title)||optNum(rep.file);
+    return pool.find(r=>/opt/i.test(r.code+' '+r.name)&&optNum(r.code+' '+r.name)===n)||null}
+  const code=rep.meta.codeNum??rep.meta.fileCode;if(code==null)return null;return pool.find(r=>num(r.code)===code&&/^\d+$/.test(r.code))||pool.find(r=>{const m=String(r.code).match(/^M(?:P|[òo]dul)?\s*0*(\d{1,4})$/i);return m&&+m[1]===code&&!/optatiu|opt\b/i.test(r.name)})||null}
+
+/* ================= anàlisi d'una programació ================= */
+const SPANISH=new Set(['y','pero','cuando','también','avería','averia','fallo','luz','bombilla','limpiaparabrisas','encontrar','comprobar','circuito','lápiz','papel','ficha','defectuoso','floja','agua','suena','localizar','diagnosticar','corregirla','corregirlo','mediante','según','además','herramientas','sí','el','los','las','del','motor','sistema','rápida','simple','interior']);
+const SPANISH_STRONG=new Set(['y','pero','cuando','también','avería','fallo','luz','bombilla','limpiaparabrisas','encontrar','comprobar','circuito','lápiz','ficha','defectuoso','floja','agua','suena','localizar','diagnosticar','corregirla','corregirlo','herramientas','además','según','rápida']);
+function spanishScore(t){const w=t.toLowerCase().split(/[^a-zà-ÿ·]+/).filter(Boolean);let s=0;for(const x of w)if(SPANISH_STRONG.has(x))s++;return s}
+const INSTR_MAP={FX:/fitx|dossier/i,GO:/observ|graella/i,INF:/inform/i,PO:/presentaci/i,TE:/treball|tasca/i,PX:/pr[aà]ctic|prov/i,T:/treball/i,PE:/prov|exam/i,P:/pr[aà]ctic|prov/i,A:/assist/i,G:/graella|observ/i,E:/exam|prov/i,R:/r[uú]brica/i,Q:/q[uü]estionari/i,EX:/exam|prov/i,PR:/projecte|pr[aà]ctic/i};
+
+function analyze(blocks,fileName,ctx){
+  const R={file:fileName,meta:{},checks:{},hours:null,errors:0,warns:0,at:Date.now()};
+  COLS.forEach(c=>R.checks[c.k]=[]);
+  const add=(k,sev,msg,o={})=>R.checks[k].push({sev,msg,i:o.i??null,on:o.on||'',cerca:o.cerca?String(o.cerca):'',fix:o.fix||''});
+  const B=blocks.map((b,i)=>({...b,i}));
+  const P=B.filter(b=>b.type==='p'),T=B.filter(b=>b.type==='t');
+  const meta=R.meta;let m;
+  /* --- capçalera --- */
+  for(const p of P.slice(0,30)){const t=p.text;
+    /* Títol: «MP 457: …», «M0456: …», «Codi 1710: …», «1713: …», «MPOpt2: …» */
+    if(!meta.title&&(m=t.match(/^(?:(?:M(?:P|[òo]dul(?:\s+professional)?)?|Codi(?:\s+del?\s+m[òo]dul)?)\s*0*(\d{1,4}(?:\s*Opt\s*(?:IV|I{1,3}|\d))?|Opt\s*(?:IV|I{1,3}|\d))|0*(\d{3,4}))\s*[:.\-]\s*(.+)$/i))){const tok=m[1]||m[2];
+      if(/opt/i.test(tok))meta.optTok=tok;else meta.codeNum=+tok;meta.title=t;
+      const hh=m[3].match(/\(\s*(\d+)\s*h/i);if(hh)meta.titleHours=+hh[1];
+      meta.titleName=m[3].replace(/\(\s*\d+\s*h[^)]*\)/i,'').replace(/[.\s]+$/,'').trim()}
+    if((m=t.match(/Codi\s*GenCat\s*:?\s*(?:([A-Z]{3,4})\s+)?([A-Z]{2}[A-Z0-9]{2})/i))){meta.level=(m[1]||'').toUpperCase();meta.cycle=m[2].toUpperCase()}
+    if((m=t.match(/Refer[eè]ncia[^:]*:\s*(\S+)/i)))meta.ref=m[1];
+    if(!meta.total&&(m=t.match(/^Durada(?:\s*MP)?\s*:?\s*(\d+)\s*h/i))){meta.total=+m[1];
+      const c=t.match(/(\d+)\s*h[^\d]*?centre/i),e=t.match(/(\d+)\s*h[^\d]*?(?:estada|empresa)/i);meta.centre=c?+c[1]:meta.total;meta.empresa=e?+e[1]:0;meta.splitGiven=!!(c||e);
+      /* «Durada MP: 99 h al centre + 53 h d'estada a l'empresa» → total 152 */
+      if(c&&e&&c.index===t.search(/\d/)&&meta.total===meta.centre)meta.total=meta.centre+meta.empresa}
+    if((m=t.match(/FAM[IÍ]LIA PROFESSIONAL\s*:?\s*(.+)/i)))meta.familia=m[1]}
+  for(const p of P){if((m=p.text.match(/realitza\s+(?:en|a|durant)\s+(?:el\s+)?([1-4]|primer|segon|tercer|quart)/i))){meta.course=courseNum(m[1]);break}}
+  const fm=fileName.match(/PRG_([A-Z]{3})_M?P?0*(\d{1,4})/i);meta.fileCycle=fm?cycleFrom(fm[1]):cycleFrom(fileName);meta.fileCode=fm?+fm[2]:null;
+  if(meta.fileCode==null){const c=[...fileName.matchAll(/(?:^|_)(?:MP?)?0*(\d{3,4})(?=[_.])/gi)].map(x=>+x[1]).find(n=>n<2000);if(c!=null)meta.fileCode=c}
+  meta.optatiu=/optatiu|MP\s*Opt|^Opt|\bOpt\s*(?:IV|I{1,3}|\d)\b/i.test((meta.title||'')+' '+(meta.optTok||''))||/optatiu|MP\s*Opt\s*(?:\d|I)/i.test(fileName);
+  if(!meta.cycle&&!meta.fileCycle&&ctx.cycle)meta.assumedCycle=ctx.cycle;
+  const cyc=meta.cycle||meta.fileCycle||meta.assumedCycle||null;const cycData=ctx.curr&&ctx.curr[cyc];meta.currLoaded=!!cycData;
+  const cm=meta.optatiu?null:(cycData?cycData.modules[pad4(meta.codeNum)]:null);
+  meta.currName=cm?cm.name:null;meta.currHours=cm?{total:cm.total,centre:cm.centre,empresa:cm.empresa}:null;
+  const xr=matchExcel(R,ctx.excel);R.excel=xr?{file:xr.file||null,sheet:xr.sheet,row:xr.row,code:xr.code,name:xr.name,prof:xr.prof,curs:xr.curs}:null;
+
+  /* --- títols de seccions --- */
+  const SECTIONS=[
+    {k:'rel',re:/^RELACI[OÓ] (?:DE(?:LS)?\s+|D')(?:UNITATS|RESULTATS|NUCLIS|RA)/i,l:"Relació d'unitats formatives i nuclis formatius"},
+    {k:'met',re:/^ESTRAT[EÈ]GIES METODOL[OÒ]GIQUES/i,l:'Estratègies metodològiques i organització del mòdul'},
+    {k:'dist',re:/^Distribuci[oó](\s|$)/i,l:'Distribució del mòdul'},
+    {k:'org',re:/^Organitzaci[oó]\s*:?$/i,l:'Organització'},
+    {k:'aval',re:/^AVALUACI[OÓ] I QUALIFICACI[OÓ] DEL M[OÒ]DUL/i,l:'Avaluació i qualificació del mòdul'},
+    {k:'esp',re:/^ESPAIS, EQUIPAMENTS I RECURSOS DEL M[OÒ]DUL/i,l:'Espais, equipaments i recursos del mòdul'},
+    {k:'prog',re:/^PROGRAMACI[OÓ] DE (RESULTATS D'APRENENTATGE|LES UNITATS)/i,l:"Programació de resultats d'aprenentatge"}];
+  const secIdx={};for(const s of SECTIONS){const p=P.find(p=>s.re.test(p.text));secIdx[s.k]=p?p.i:null}
+
+  /* --- classificació de taules --- */
+  const cellIs=(t,re)=>t.rows.some(r=>r.raw.some(c=>re.test(c)));
+  /* Taula resum de RA: capçalera «Resultats d'aprenentatge | Durada» (també «Hores», «Durada/Hores»; o «Unitats formatives | Durada» amb files RA),
+     abans de la programació detallada. Primer les que diuen «Durada». */
+  const RSH=/^(?:Resultats d'aprenentatge|Unitats formatives)$/i,DUR=/^(?:Durada|Hores)(?:\s*\/\s*(?:Durada|Hores))?(?:\s*\(h\))?$/i;
+  const raCand=T.filter(t=>t.rows.some(r=>r.raw.some(c=>RSH.test(c))&&r.raw.some(c=>DUR.test(c)))&&t.rows.some(r=>/^RA\s*\d/i.test(r.raw[0]||''))&&(secIdx.prog==null||t.i<secIdx.prog));
+  const raSum=raCand.find(t=>t.rows.some(r=>r.raw.some(c=>/^Durada/i.test(c))))||raCand[0]||null;
+  const nfTabs=T.filter(t=>t!==raSum&&t.rows.some(r=>r.raw.some(c=>/^(Nuclis? Formatius?|Unitats? (Formatives?|Did[aà]ctiques?|de treball)|Activitats d'aprenentatge)$/i.test(c))&&r.raw.some(c=>/^Hores$/i.test(c))));
+  const distT=T.find(t=>cellIs(t,/Hores totals/i)&&cellIs(t,/setmanals/i));
+  const gridT=T.find(t=>cellIs(t,/^SETMANES$/i));
+  const actT=T.filter(t=>cellIs(t,/^Activitats d'ensenyament/i));
+  const qualT=T.filter(t=>cellIs(t,/^Qualificaci[oó] dels? Resultats/i)&&cellIs(t,/Instruments d'Avaluaci/i));
+  const signT=T.find(t=>cellIs(t,/^Elaboraci[oó]/i));
+  const W=gridT?Math.max(0,...gridT.rows.flatMap(r=>r.raw.map(c=>/^\d+$/.test(c)?+c:0))):33;meta.weeks=W||33;
+
+  /* --- ubicacions --- */
+  const tNo=new Map(T.map((t,k)=>[t.i,k+1]));
+  const secAt=i=>{let best=null,bi=-1;for(const s of SECTIONS){const si=secIdx[s.k];if(si!=null&&si<=i&&si>bi){best=s;bi=si}}return best?best.l:'Capçalera'};
+  const cut=(s,n=55)=>{s=norm(s).replace(/\s*\n\s*/g,' ');if(s.length<=n)return s;const c=s.slice(0,n);const sp=c.lastIndexOf(' ');return sp>20?c.slice(0,sp):c};
+  const TT=(ti,what)=>`taula ${tNo.get(ti)} (${what})`;
+  const actIdx=T.filter(t=>cellIs(t,/^Activitats d'ensenyament/i)).map(t=>t.i);
+  const at=(i,txt)=>{const sec=secAt(i);if(secIdx.prog==null||i==null||i<=secIdx.prog)return`${sec} › ${txt}`;
+    const ai=actIdx.filter(x=>x<=i).pop();let ctxt='';
+    if(ai!=null){const tt=T.find(t=>t.i===ai);const t0=tt.rows[0].raw.join(' ');const ra=(t0.match(/RA\s*(\d+)/i)||[])[1];let un='';for(const r of tt.rows.slice(1,4)){const m=r.raw.join(' ').match(/\b(NF|UT|UD|UF)\s*(\d+)/i);if(m){un=' '+m[1].toUpperCase()+m[2];break}}
+      ctxt=`RA${ra||'?'}${un}`;if(ai<i){const sub=P.filter(p=>p.i>ai&&p.i<i&&/^[a-f]\)\s/.test(p.text)).pop();if(sub)ctxt+=` › ${cut(sub.text.split(':')[0],34)}`}}
+    else{const rp=P.filter(p=>p.i>secIdx.prog&&p.i<=i&&/^RA\s*\d+/i.test(p.text)).pop();if(rp)ctxt=(rp.text.match(/^RA\s*\d+/i)||[''])[0].replace(/\s/g,'')}
+    return`${sec}${ctxt?' › '+ctxt:''}${txt&&txt!=='paràgraf'?' › '+txt:''}`};
+  const pi=x=>x?x.i:null;
+  const wd=(doc,off)=>{const tk=s=>norm(s).split(/[^A-Za-zÀ-ÿ0-9·'-]+/).filter(Boolean);const D=tk(doc),O=tk(off);const cd=new Set(D.map(canon)),co=new Set(O.map(canon));
+    const extra=[...new Set(D.filter(w=>!co.has(canon(w))))],miss=[...new Set(O.filter(w=>!cd.has(canon(w))))];
+    return (extra.length?` Sobra: «${extra.slice(0,8).join(' ')}».`:'')+(miss.length?` Falta: «${miss.slice(0,8).join(' ')}».`:'')};
+
+  /* --- taula resum de RA --- */
+  const raList=[];
+  const raHC=raSum?(()=>{const h=raSum.rows.find(r=>r.raw.some(c=>RSH.test(c)));return h?h.raw.findIndex(c=>/^(?:Durada|Hores)/i.test(c)):-1})():-1;
+  if(raSum){raSum.rows.forEach((r,ri)=>{const c0=r.raw[0]||'';const mm=c0.match(/^RA\s*(\d+)\s*[:.\-]?\s*(.*)/i);
+      if(mm)raList.push({n:+mm[1],text:mm[2],hours:num(r.raw[raHC>0&&raHC<r.raw.length?raHC:r.raw.length-1]),row:ri+1,cell:c0})});
+    const t0=raSum.rows[0].raw.join(' ');const th=t0.match(/\(\s*(\d+)\s*h/i);meta.sumTitleHours=th?+th[1]:null;
+    const tc=t0.match(/^MP?\s*0*(\d{1,4})/i);meta.sumTitleCode=tc?+tc[1]:null}
+  const raNums=raList.map(r=>r.n);
+  const sumT=()=>TT(raSum.i,"resultats d'aprenentatge i durada");
+
+  /* --- NF / UT --- */
+  const units=[];
+  for(const t of nfTabs){const t0=t.rows[0].raw.join(' ');const ctxRA=(t0.match(/^RA\s*(\d+)/i)||[])[1];
+    t.rows.forEach((r,ri)=>{const c0=r.raw[0]||'';const mm=c0.match(/^(NF|UT|UD|UF|AA)\s*(\d+)\s*[:.\-]?\s*(.*)/i);if(!mm)return;
+      const raCell=r.raw[r.raw.length-1];let ras=(raCell.match(/\d+/g)||[]).map(Number);if(!ras.length&&ctxRA)ras=[+ctxRA];
+      units.push({kind:mm[1].toUpperCase(),n:+mm[2],name:mm[3],hours:num(r.raw[1]),ra:ras[0]??(ctxRA?+ctxRA:null),ras,ti:t.i,row:ri+1,cell:c0})})}
+
+  /* --- activitats + qualificació --- */
+  const acts=[];
+  const seq=B.filter(b=>actT.includes(T.find(t=>t.i===b.i))||qualT.some(q=>q.i===b.i));
+  let lastAct=null;const orphanQual=[];
+  for(const b of seq){const t=T.find(x=>x.i===b.i);
+    if(actT.includes(t)){const a=parseAct(t);acts.push(a);lastAct=a}
+    else{const q=parseQual(t);if(lastAct&&!lastAct.qual){lastAct.qual=q}else orphanQual.push(q)}}
+
+  function parseAct(t){const rows=t.rows;const title=rows[0].raw.join(' ');const ra=num((title.match(/RA\s*(\d+)/i)||[])[1]);
+    let unit=null,uh=null,uname='';
+    for(const r of rows.slice(1,4)){const s=r.raw.join(' ');const um=s.match(/\b(NF|UT|UD|UF)\s*(\d+)/i)||(r.raw.filter(Boolean).length===1&&s.match(/^(AA)\s*(\d+)/i));
+      if(um&&!/^Activitats/i.test(s)){unit=um[1].toUpperCase()+um[2];const hs=[...s.matchAll(/(\d+(?:[.,]\d+)?)\s*h(?:ores)?\b/gi)];uh=hs.length?parseFloat(hs[hs.length-1][1].replace(',','.')):null;uname=s;break}}
+    const hdrRows=rows.filter(r=>r.raw.some(c=>/^Activitats d'ensenyament/i.test(c)||/^Instruments/i.test(c)||/^CA$/i.test(c)));
+    const ncol=Math.max(...rows.map(r=>r.grid.length));const lab=Array.from({length:ncol},(_,i)=>hdrRows.map(r=>(r.grid[i]||{}).text||'').join(' '));
+    const ci=re=>lab.findIndex(l=>re.test(l));
+    const cRA=ci(/(^|\s)RA(\s|$)/),cCont=ci(/Cont/i),cCA=lab.findIndex(l=>/(^|\s)CA(\s|$)/.test(l)),cIns=ci(/Instruments/i);
+    const list=[];const firstHdr=rows.findIndex(r=>hdrRows.includes(r));
+    rows.forEach((r,ri)=>{if(firstHdr>0&&ri<firstHdr)return;const g=r.grid.map(c=>c.cont?'':c.text);const mm=(g[0]||'').match(/^(AA|Act(?:ivitat)?\.?|A)\s*(\d+)\s*[-.:)]?\s*(.*)/i)||(!/^(?:RA|NF|UF|UT|UD|CA)\s*\d/i.test(g[0]||'')&&(g[0]||'').match(/^([A-Z]{1,2})\s*(\d+)\s*[-.:)–]\s*(.*)/));if(!mm||/^Activitats/i.test(g[0]))return;
+      const pre=/^act/i.test(mm[1])?'A':mm[1].toUpperCase();
+      const hi=g.findIndex((c,i)=>i>0&&/^\d+(?:[.,]\d+)?\s*h/i.test(c));
+      const refs=s=>(String(s||'').match(/\d+(?:[.,]\d+)?/g)||[]).map(x=>x.replace(',','.'));
+      const nameH=hi<0?((mm[3]||'').split('\n')[0].match(/(\d+(?:[.,]\d+)?)\s*h(?:ores)?\b/i)||[])[1]:null;
+      list.push({n:+mm[2],code:pre+mm[2],name:mm[3],hours:hi>=0?num(g[hi]):nameH!=null?parseFloat(nameH.replace(',','.')):null,ra:refs(g[cRA]).map(Number),cont:refs(g[cCont]),ca:refs(g[cCA]),row:ri+1,cell:g[0],
+        instr:String(g[cIns]||'').split(/[\s\/,;+]+/).map(x=>x.trim()).filter(x=>/^[A-Za-z]{1,3}\d*$/.test(x))})});
+    return{i:t.i,ra,unit,unitHours:uh,uname,title,acts:list,qual:null}}
+  function parseQual(t){const rows=t.rows;const hdr=rows[0].raw.join(' ');const pm=hdr.match(/\(\s*(\d+(?:[.,]\d+)?)\s*%\s*\)/);
+    const names=(rows[1]?rows[1].raw.slice(1):[]).map(norm);const vals=[];
+    rows.forEach((r,ri)=>{const mm=(r.raw[0]||'').match(/^RA\s*(\d+)/i);if(!mm)return;
+      const cells=r.raw.slice(1);const ps=cells.map(c=>{const x=c.match(/(\d+(?:[.,]\d+)?)\s*%?/);return x?parseFloat(x[1].replace(',','.')):null});
+      const seps=cells.join(' ');vals.push({ra:+mm[1],ps,cells,row:ri+1,first:r.raw[0],mixed:/\d\.\d/.test(seps)&&/\d,\d/.test(seps)})});
+    return{i:t.i,head:pm?parseFloat(pm[1].replace(',','.')):null,headText:hdr,names,vals}}
+  const actW=a=>TT(a.i,`activitats ${unitLabel(a)}`),qualW=(a,q)=>TT(q.i,`qualificació ${unitLabel(a)}`);
+
+  /* --- secció de programació: RA, CA i continguts declarats --- */
+  const progRA={},progCont=[];let mode=null,cur=null,progContI=null;
+  if(secIdx.prog!=null){for(const b of B){if(b.i<=secIdx.prog)continue;
+      if(b.type==='t'){mode=null;continue}
+      const t=b.text;if(!t)continue;let mm;
+      if(!mm&&(mm=t.match(/^(\d{1,2})\s*[.)]\s+([A-ZÀ-Ú].{11,})$/))){const nx=B.find(x=>x.i>b.i&&x.type!=='t'&&x.text);if(nx&&/^Criteris d'\s*avaluaci/i.test(nx.text)&&+mm[1]!==cur){cur=+mm[1];progRA[cur]=progRA[cur]||{text:mm[2],raw:t,i:b.i,caI:null,contI:null,cas:[],cont:[]};mode=null;continue}mm=null}
+      if((mm=t.match(/^RA\s*(\d+)\s*[:.\-]?\s*(.{12,})/i))&&!/^RA\s*\d+\s*\(/.test(t)){cur=+mm[1];progRA[cur]=progRA[cur]||{text:mm[2],raw:t,i:b.i,caI:null,contI:null,cas:[],cont:[]};mode=null;continue}
+      if(/^Criteris d'\s*avaluaci/i.test(t)){mode='ca';if(cur!=null&&progRA[cur].caI==null)progRA[cur].caI=b.i;continue}
+      if(/^Continguts\s*:?/i.test(t)&&t.length<40){mode='cont';if(progContI==null)progContI=b.i;if(cur!=null&&progRA[cur].contI==null)progRA[cur].contI=b.i;continue}
+      if(/^[a-f]\)\s|^Durada\b|^Resultats d'aprenentatge|^MP\s*0*\d/i.test(t)){mode=null;continue}
+      if(mode==='ca'&&cur!=null){const c=t.match(/^(\d{1,2})\s*[.,]\s*(\d{1,2})\.?\s*(.+)/);
+        if(c)progRA[cur].cas.push({id:`${+c[1]}.${+c[2]}`,text:c[3],raw:t,i:b.i});else progRA[cur].cas.push({id:`${cur}.${progRA[cur].cas.length+1}`,text:t,raw:t,i:b.i,auto:true})}
+      else if(mode==='cont'){progCont.push({text:t.replace(/^\d+(\.\d+)*\.?\s*/,''),i:b.i});if(cur!=null)progRA[cur].cont.push(t)}}}
+
+  /* ================= COMPROVACIONS ================= */
+  const curRA=cm?cm.ras:[];const curCA=cm?curRA.flatMap(r=>r.cas.map(c=>({...c,ra:r.n}))):[];
+  const head0=P.length?P[0].i:0;
+  const titleP=P.find(p=>p.text===meta.title),gencatP=P.find(p=>/Codi\s*GenCat/i.test(p.text)),durP=P.find(p=>/^Durada(?:\s*MP)?\s*:?\s*\d/i.test(p.text));
+  if(!cycData&&!meta.optatiu)add('ras','info',`Currículum ${cyc||'del cicle'} no carregat: no es poden contrastar RA, CA, continguts ni noms oficials.`);
+  if(meta.optatiu)add('ras','info','Mòdul optatiu: el defineix el centre. Es comprova només la coherència interna.');
+
+  /* Codis */
+  if(!meta.title)add('codis','err',"No s'ha trobat el títol amb el codi del mòdul.",{i:head0,on:'Capçalera',fix:'Escriure el títol amb el format «MP 457: Circuits elèctrics auxiliars del vehicle.»'});
+  else if(!/^M/i.test(meta.title))add('codis','err',`El títol no segueix el format «MP codi: nom».`,{i:pi(P.find(p=>p.text===meta.title)),on:'Capçalera, títol del mòdul',cerca:meta.title,fix:`Escriure «MP ${meta.codeNum??meta.optTok??'xxx'}: ${meta.titleName||'Nom del mòdul'}».`});
+  else add('codis','ok',`Codi del títol: MP ${meta.codeNum??meta.optTok}.`);
+  if(meta.fileCode!=null&&meta.codeNum!=null&&meta.fileCode!==meta.codeNum)add('codis','err',`El nom del fitxer porta el codi ${meta.fileCode} i el títol el ${meta.codeNum}.`,{i:pi(titleP),on:'Nom del fitxer i títol de la capçalera',cerca:meta.title,fix:'Corregir el que sigui erroni perquè coincideixin.'});
+  if(!meta.cycle)add('codis','err',"No s'ha trobat el «Codi GenCat» del cicle.",{i:head0,on:'Capçalera',fix:'Afegir la línia «Codi GenCat: CFPM TM10» (amb el codi del cicle).'});
+  else{if(meta.fileCycle&&meta.fileCycle!==meta.cycle)add('codis','err',`El fitxer és de ${meta.fileCycle} però el Codi GenCat diu ${meta.cycle}.`,{i:pi(gencatP),on:'Capçalera, «Codi GenCat»',cerca:'Codi GenCat',fix:'Posar el codi del cicle correcte.'});
+    const lv=(cycData&&cycData.level)||(CYCLES[meta.cycle]||{}).level;
+    if(lv&&meta.level&&meta.level.replace('CFG','CFP')!==lv)add('codis','err',`El Codi GenCat diu «${meta.level} ${meta.cycle}», però ${meta.cycle} és ${lv}.`,{i:pi(gencatP),on:'Capçalera, «Codi GenCat»',cerca:'Codi GenCat',fix:`Escriure «${lv} ${meta.cycle}».`});else add('codis','ok',`Codi GenCat: ${meta.level||''} ${meta.cycle}.`)}
+  if(!meta.ref)add('codis','err',"Falta la «Referència Escola del Clot».",{i:pi(gencatP)??head0,on:'Capçalera, a la mateixa línia del Codi GenCat',fix:`Afegir «Referència Escola del Clot: EC-CU-EFP-MP-${meta.codeNum??'xxx'}-000».`});
+  else if(meta.codeNum!=null&&!new RegExp(`(MP|M)-?0*${meta.codeNum}(?!\\d)`,'i').test(meta.ref))add('codis','err',`La referència ${meta.ref} no conté el codi del mòdul.`,{i:pi(gencatP),on:'Capçalera, «Referència Escola del Clot»',cerca:meta.ref,fix:`Ha de contenir «MP-${meta.codeNum}».`});
+  else add('codis','ok',`Referència: ${meta.ref}.`);
+  if(meta.sumTitleCode!=null&&meta.codeNum!=null&&meta.sumTitleCode!==meta.codeNum)add('codis','err',`La taula de RA porta el codi ${meta.sumTitleCode} i el títol el ${meta.codeNum}.`,{i:raSum.i,on:at(raSum.i,sumT()+', capçalera'),cerca:raSum.rows[0].raw[0],fix:`Posar «MP${meta.codeNum}».`});
+  if(cycData&&!meta.optatiu&&meta.codeNum!=null&&!cm)add('codis','err',`El codi ${pad4(meta.codeNum)} no existeix al currículum ${cyc}.`,{i:pi(titleP),on:'Capçalera, títol',cerca:meta.title,fix:`Comprovar el codi al currículum ${cyc}.`});
+  if(ctx.excel&&!xr)add('codis','warn',"No s'ha trobat el mòdul al full de revisió.",{on:'Full de revisió',fix:'Comprovar el codi de la columna B del full.'});
+
+  /* Noms */
+  const nm=meta.titleName||'';
+  if(cm){const s=sim(nm,cm.name);if(s>=.93)add('noms','ok','Nom del mòdul coincideix amb el currículum.');
+    else add('noms','err','El nom del mòdul no coincideix amb el currículum.',{i:pi(titleP),on:'Capçalera, títol del mòdul',cerca:meta.title,fix:`Nom oficial: «${cm.name}».${wd(nm,cm.name)}`})}
+  if(xr&&xr.name&&sim(nm,xr.name)<.8&&!(meta.optatiu&&/opt/i.test(xr.name+xr.code)))add('noms','warn',`Al full de revisió consta «${xr.name}».`,{on:'Full de revisió, columna G'});
+  if(cm){let flagged=0;
+    for(const r of raList){const c=curRA.find(x=>x.n===r.n);if(!c)continue;const s=sim(stripRA(r.text),stripRA(c.text));
+      if(s<.96){flagged++;add('noms',s<.8?'err':'warn',`RA${r.n}: l'enunciat de la taula resum no és igual al del currículum.`,{i:raSum.i,on:at(raSum.i,`${sumT()}, fila ${r.row}`),cerca:r.cell,fix:`Text oficial: «${c.text}».${wd(stripRA(r.text),c.text)}`})}}
+    for(const n in progRA){const c=curRA.find(x=>x.n===+n);if(!c)continue;const s=sim(stripRA(progRA[n].text),stripRA(c.text));
+      if(s<.96){flagged++;add('noms',s<.8?'err':'warn',`RA${n}: l'enunciat de la programació no és igual al del currículum.`,{i:progRA[n].i,on:at(progRA[n].i,`enunciat del RA${n}`),cerca:progRA[n].raw,fix:`Text oficial: «${c.text}».${wd(stripRA(progRA[n].text),c.text)}`})}}
+    if(!flagged&&raList.length)add('noms','ok','Enunciats dels RA idèntics al currículum.')}
+  for(const a of acts){const r=raList.find(x=>x.n===a.ra);if(r&&sim(stripRA(a.title),stripRA(r.text))<.8)add('noms','warn',`El títol de la taula d'activitats ${unitLabel(a)} no reprodueix l'enunciat del RA${a.ra}.`,{i:a.i,on:at(a.i,actW(a)+', fila 1'),cerca:a.title,fix:`Copiar l'enunciat del RA${a.ra} de la taula resum.`})}
+
+  /* RA */
+  if(!raSum)add('ras','err',"No s'ha trobat la taula de resultats d'aprenentatge i durada.",{i:secIdx.rel??head0,on:"Relació d'unitats formatives i nuclis formatius",fix:"Afegir la taula «Resultats d'aprenentatge | Durada» amb una fila per RA."});
+  if(cm){const want=curRA.map(r=>r.n),miss=want.filter(n=>!raNums.includes(n)),extra=raNums.filter(n=>!want.includes(n));
+    if(miss.length&&raSum)add('ras','err',`Falten a la taula resum: ${miss.map(n=>'RA'+n).join(', ')}.`,{i:raSum.i,on:at(raSum.i,sumT()),fix:'Afegir: '+miss.map(n=>`RA${n}: ${curRA.find(r=>r.n===n).text}`).join(' · ')});
+    for(const n of extra){const r=raList.find(x=>x.n===n);add('ras','err',`RA${n} no existeix al currículum.`,{i:raSum.i,on:at(raSum.i,`${sumT()}, fila ${r.row}`),cerca:r.cell,fix:`El mòdul només té ${want.map(n=>'RA'+n).join(', ')}.`})}
+    if(!miss.length&&!extra.length)add('ras','ok',`Els ${want.length} RA del currículum hi són.`)}
+  for(const n of raNums){const lacks=[];if(!units.some(u=>u.ras.includes(n)))lacks.push("una fila a la taula de nuclis formatius / unitats");if(!acts.some(a=>a.ra===n))lacks.push("la taula d'activitats");
+    if(acts.some(a=>a.ra===n)&&!acts.some(a=>a.ra===n&&a.qual))lacks.push('la taula de qualificació');if(secIdx.prog!=null&&!progRA[n])lacks.push("l'enunciat i els CA a l'apartat de programació");
+    if(lacks.length)add('ras','err',`Al RA${n} li falta ${lacks.join(', ')}.`,{i:progRA[n]?progRA[n].i:secIdx.prog,on:progRA[n]?at(progRA[n].i,'RA'+n):"Programació de resultats d'aprenentatge",fix:`Afegir ${lacks.join(', ')}.`})}
+
+  /* Hores */
+  const H={rows:[],W:meta.weeks};
+  if(meta.total==null)add('hores','err',"Falta la línia «Durada MP».",{i:head0,on:'Capçalera',fix:"Afegir «Durada MP: N hores (X h al centre educatiu i Y h d'estada a l'empresa)»."});
+  if(cm){const ch=meta.currHours;const o={i:pi(durP),on:'Capçalera, línia «Durada MP»',cerca:durP?durP.text:'Durada',fix:`Currículum ${cyc}: ${ch.total} h (${ch.centre||0} h al centre + ${ch.empresa||0} h a l'empresa).`};
+    if(ch.total!=null&&meta.total!=null&&ch.total!==meta.total)add('hores','err',`La durada total és ${meta.total} h i el currículum diu ${ch.total} h.`,o);
+    /* «Durada MP: 198 hores» sense desglossar: si el total és el del currículum, no és un error, només falta el detall */
+    const noSplit=!meta.splitGiven&&ch.total!=null&&ch.total===meta.total&&(ch.empresa||0)>0;
+    if(noSplit)add('hores','warn',`La línia «Durada MP» diu ${meta.total} h però no detalla les hores al centre i a l'empresa.`,{...o,fix:`Escriure «Durada MP: ${ch.total} hores (${ch.centre} h al centre educatiu i ${ch.empresa} h d'estada a l'empresa)».`});
+    else{if(ch.centre!=null&&meta.centre!=null&&ch.centre!==meta.centre)add('hores','err',`Hores al centre: ${meta.centre} h; el currículum diu ${ch.centre} h.`,o);
+    if((ch.empresa||0)!==(meta.empresa||0)&&meta.total!=null)add('hores','err',`Hores d'estada a l'empresa: ${meta.empresa||0} h; el currículum diu ${ch.empresa||0} h.`,o)}
+    if(noSplit){meta.centre=ch.centre;meta.empresa=ch.empresa;meta.splitFromCurr=true}
+    if(ch.total===meta.total&&ch.centre===meta.centre)add('hores','ok',`Durada ${meta.total} h (${meta.centre} centre + ${meta.empresa||0} empresa) igual que el currículum.`)}
+  const dist=[];if(distT){const hr=distT.rows.findIndex(r=>r.raw.some(c=>/Hores totals/i.test(c)));const hd=distT.rows[hr].raw;
+    const cR=hd.findIndex(c=>/Resultats|RA|Unitats/i.test(c)),cT=hd.findIndex(c=>/Hores totals/i.test(c)),cS=hd.findIndex(c=>/setmanals/i.test(c));
+    distT.rows.slice(hr+1).forEach((r,k)=>{const ras=[...(r.raw[cR]||'').matchAll(/RA\s*(\d+)/gi)].map(x=>+x[1]);const rs2=ras.length?ras:((r.raw[cR]||'').match(/\d+/g)||[]).map(Number);
+      if(!rs2.length&&num(r.raw[cT])==null)return;const rae=/\bRAE\b|estada|empresa|FCT|dual/i.test(r.raw[cR]||'');dist.push({ras:rae?[]:rs2,rae,tot:num(r.raw[cT]),set:num(r.raw[cS]),label:r.raw[cR],row:hr+2+k})})}
+  else add('hores','err',"No s'ha trobat la taula «Distribució del mòdul».",{i:secIdx.dist??secIdx.met,on:'Estratègies metodològiques i organització del mòdul',fix:'Afegir la taula Curs | Resultats d\'aprenentatge | Hores totals | Hores setmanals.'});
+  let centre=meta.centre??meta.total;{const eG=dist.filter(d=>d.rae).reduce((s,d)=>s+(d.tot||0),0);if(!meta.splitGiven&&eG&&meta.total!=null&&meta.total>eG){centre=meta.total-eG;meta.centreInferred=true}}const raTot=raList.reduce((s,r)=>s+(r.hours||0),0);
+  if(raList.length&&centre!=null&&!near(raTot,centre))add('hores','err',`La taula resum suma ${fmt(raTot)} h i el mòdul en té ${centre} al centre.`,{i:raSum.i,on:at(raSum.i,sumT()+', columna «Durada»'),cerca:raList[0].cell,fix:`${raList.map(r=>`RA${r.n} ${fmt(r.hours)}`).join(' + ')} = ${fmt(raTot)} h. Han de sumar ${centre} h.`});
+  if(meta.sumTitleHours!=null&&centre!=null&&meta.sumTitleHours!==centre&&meta.sumTitleHours!==meta.total)add('hores','err',`El títol de la taula resum diu ${meta.sumTitleHours} h i el mòdul en té ${meta.total!==centre?`${meta.total} en total (${centre} al centre)`:centre}.`,{i:raSum.i,on:at(raSum.i,sumT()+', capçalera'),cerca:raSum.rows[0].raw[0],fix:meta.total!==centre?`Posar (${meta.total} h) o (${centre} h al centre).`:`Posar (${centre} h).`});
+  const distW=d=>at(distT.i,`${TT(distT.i,'distribució del mòdul')}, fila ${d.row} «${cut(d.label,30)}»`);
+  const weeks={};if(secIdx.org!=null){const end=secIdx.aval??Infinity;let c=null;
+    for(const p of P){if(p.i<=secIdx.org||p.i>=end)continue;const r=p.text.match(/^(?:l'\s*)?RA\s*(\d+)/i);if(r)c=+r[1];
+      const w=p.text.match(/(\d+)\s+setmanes/i);if(w&&c!=null&&weeks[c]==null)weeks[c]={w:+w[1],i:p.i,text:p.text}}}
+  for(const r of raList){const uL=units.filter(u=>u.ra===r.n);const uS=uL.reduce((s,u)=>s+(u.hours||0),0);
+    const aT=acts.filter(a=>a.ra===r.n);const aS=aT.reduce((s,a)=>s+a.acts.reduce((x,y)=>x+(y.hours||0),0),0);
+    const d=dist.find(x=>x.ras.includes(r.n));const wk=weeks[r.n];const wh=wk&&d&&d.set!=null?wk.w*d.set:null;
+    H.rows.push({ra:r.n,resum:r.hours,units:uL.length?uS:null,acts:aT.length?aS:null,setm:wk?wk.w:null,hset:d?d.set:null,wh,pctH:centre?r.hours/centre:null});
+    if(uL.length&&!near(uS,r.hours))add('hores','err',`RA${r.n}: la taula resum diu ${fmt(r.hours)} h i els seus nuclis/unitats sumen ${fmt(uS)} h.`,{i:uL[0].ti,on:at(uL[0].ti,`${TT(uL[0].ti,'nuclis formatius')}, columna «Hores»`),cerca:uL[0].cell,fix:`${uL.map(u=>`${u.kind}${u.n} ${fmt(u.hours)}`).join(' + ')} = ${fmt(uS)} h, però a la ${sumT()}, fila ${r.row}, el RA${r.n} té ${fmt(r.hours)} h. Cal que coincideixin.`});
+    if(aT.length&&!near(aS,r.hours))add('hores','err',`RA${r.n}: la taula resum diu ${fmt(r.hours)} h i les activitats sumen ${fmt(aS)} h.`,{i:aT[0].i,on:at(aT[0].i,aT.map(a=>actW(a)).join('; ')),cerca:aT[0].uname||aT[0].title,fix:`${aT.map(a=>`${a.unit||'unitat'} ${fmt(a.acts.reduce((x,y)=>x+(y.hours||0),0))} h`).join(' + ')} = ${fmt(aS)} h. Han de sumar ${fmt(r.hours)} h.`});
+    if(!d&&dist.length)add('hores','err',`RA${r.n} no apareix a la taula de distribució.`,{i:distT.i,on:at(distT.i,TT(distT.i,'distribució del mòdul')),fix:`Afegir el RA${r.n} a la fila del curs que li toca.`});
+    if(wh!=null&&wh+0.01<r.hours){const need=Math.ceil(r.hours/d.set-0.001);add('hores','err',`RA${r.n}: en ${wk.w} setmanes a ${fmt(d.set)} h/setmana com a màxim hi caben ${fmt(wh)} h, però el RA en té ${fmt(r.hours)}.`,{i:wk.i,on:at(wk.i,`paràgraf del RA${r.n}`),cerca:wk.text,fix:`Calen almenys ${need} setmanes (${fmt(r.hours)} h ÷ ${fmt(d.set)} h/setmana), o més hores setmanals. Corregir també la graella de setmanes.`})}}
+  for(const a of acts){const s=a.acts.reduce((x,y)=>x+(y.hours||0),0);
+    if(a.unitHours!=null&&!near(s,a.unitHours))add('hores','err',`${unitLabel(a)}: la capçalera diu ${fmt(a.unitHours)} h i les activitats sumen ${fmt(s)} h.`,{i:a.i,on:at(a.i,actW(a)+', fila 2'),cerca:a.uname,fix:`${a.acts.map(x=>`${x.code||"A"+x.n} ${fmt(x.hours)} h`).join(' + ')} = ${fmt(s)} h.`});
+    const u=units.find(u=>u.ra===a.ra&&(u.kind+u.n)===a.unit);
+    if(u&&a.unitHours!=null&&!near(u.hours,a.unitHours))add('hores','err',`${unitLabel(a)}: ${fmt(u.hours)} h a la taula de nuclis i ${fmt(a.unitHours)} h a la taula d'activitats.`,{i:a.i,on:`${at(u.ti,TT(u.ti,'nuclis formatius')+', fila '+u.row)} i ${actW(a)}, fila 2`,cerca:a.uname,fix:'Posar el mateix nombre d\'hores a les dues taules.'});
+    const nh=a.acts.filter(x=>x.hours==null);if(nh.length)add('hores','warn',`${unitLabel(a)}: ${nh.map(x=>x.code||'A'+x.n).join(', ')} sense hores.`,{i:a.i,on:at(a.i,actW(a)+', files '+nh.map(x=>x.row).join(', ')),cerca:nh[0].cell,fix:'Indicar les hores a la segona columna («3 h.»).'})}
+  if(dist.length){const dC=dist.filter(d=>!d.rae),dE=dist.filter(d=>d.rae),cT=dC.reduce((s,d)=>s+(d.tot||0),0),eT=dE.reduce((s,d)=>s+(d.tot||0),0),emp=meta.empresa||0;
+    const dOn=at(distT.i,TT(distT.i,'distribució del mòdul')+', columna «Hores totals»'),dSum=L=>L.map(d=>`fila ${d.row}: ${fmt(d.tot)} h`).join(' + ');
+    if(centre!=null&&!near(cT,centre))add('hores','err',`${dE.length?'Les files dels RA de la distribució sumen':'La distribució suma'} ${fmt(cT)} h i el mòdul en té ${centre} al centre.`,{i:distT.i,on:dOn,cerca:'Distribució del mòdul',fix:`${dSum(dC)} = ${fmt(cT)} h.${!dE.length&&emp&&near(cT,centre+emp)?` Si inclou l'estada a l'empresa, posar-la en una fila «RAE» a part (${emp} h).`:''}`});
+    if(dE.length&&!near(eT,emp)&&!(!meta.splitGiven&&!emp&&meta.total!=null&&near(cT+eT,meta.total)))add('hores','err',emp?`La fila RAE de la distribució diu ${fmt(eT)} h i la Durada MP indica ${emp} h d'estada a l'empresa.`:`La distribució té ${fmt(eT)} h d'estada a l'empresa (RAE), però la línia «Durada MP» no les indica.`,emp?{i:distT.i,on:distW(dE[0]),cerca:dE[0].label,fix:`Posar ${emp} h a la fila RAE.`}:{i:pi(durP),on:'Capçalera, línia «Durada MP»',cerca:durP?durP.text:'Durada',fix:`Escriure «Durada MP: ${fmt((meta.total||0))} hores (${fmt((meta.total||0)-eT)} h al centre educatiu i ${fmt(eT)} h d'estada a l'empresa)».`});
+    if(dE.length&&!meta.splitGiven&&!meta.splitFromCurr&&!emp&&meta.total!=null&&near(cT+eT,meta.total))add('hores','warn',`La línia «Durada MP» diu ${meta.total} h però no detalla les hores al centre i a l'empresa.`,{i:pi(durP),on:'Capçalera, línia «Durada MP»',cerca:durP?durP.text:'Durada',fix:`Escriure «Durada MP: ${fmt(meta.total)} hores (${fmt(cT)} h al centre educatiu i ${fmt(eT)} h d'estada a l'empresa)».`});
+    if(!dE.length&&emp)add('hores','err',`El mòdul té ${emp} h d'estada a l'empresa i la distribució no ho reflecteix.`,{i:distT.i,on:at(distT.i,TT(distT.i,'distribució del mòdul')),cerca:'Distribució del mòdul',fix:`Afegir una fila: Curs «1r i 2n» | «RAE» | ${emp} | (buit). El total de la taula serà ${fmt(cT+emp)} h.`});
+    if(dE.length&&near(cT,centre??-1)&&near(eT,emp))add('hores','ok',`Distribució: ${fmt(cT)} h al centre + ${fmt(eT)} h RAE = ${fmt(cT+eT)} h.`);
+    for(const d of dist){if(d.rae)continue;const s=d.ras.reduce((x,n)=>x+((raList.find(r=>r.n===n)||{}).hours||0),0);
+      if(d.tot!=null&&raList.length&&!near(s,d.tot))add('hores','err',`Distribució: la fila «${cut(d.label,30)}» diu ${fmt(d.tot)} h, però aquests RA sumen ${fmt(s)} h.`,{i:distT.i,on:distW(d),cerca:d.label,fix:`${d.ras.map(n=>`RA${n} ${fmt((raList.find(r=>r.n===n)||{}).hours)} h`).join(' + ')} = ${fmt(s)} h (taula resum). Posar ${fmt(s)} a «Hores totals» o redistribuir els RA entre files.`});
+      if(d.tot!=null&&d.set!=null&&!near(d.set*meta.weeks,d.tot,0.5))add('hores','warn',`Distribució: fila «${cut(d.label,30)}»: ${fmt(d.set)} h/setmana × ${meta.weeks} setmanes = ${fmt(d.set*meta.weeks)} h, no ${fmt(d.tot)} h.`,{i:distT.i,on:distW(d),cerca:d.label,fix:`Per a ${fmt(d.tot)} h calen ${fmt(d.tot/meta.weeks)} h/setmana.`})}}
+  if(meta.titleHours!=null&&meta.total!=null&&meta.titleHours!==meta.total)add('hores','err',`El títol indica ${meta.titleHours} h i la durada ${meta.total} h.`,{i:pi(titleP),on:'Capçalera',cerca:meta.title,fix:'Fer coincidir les dues xifres.'});
+  H.raTot=raTot;H.centre=centre;R.hours=H;
+  if(!R.checks.hores.some(c=>c.sev==='err')&&raList.length)add('hores','ok','Totes les sumes d\'hores quadren.');
+
+  /* CA */
+  const refCA=new Map();
+  for(const a of acts)for(const x of a.acts)for(const c of x.ca){const id=c.includes('.')?c:`${a.ra}.${c}`;if(!refCA.has(id))refCA.set(id,[]);refCA.get(id).push({a,x})}
+  const caListW=n=>{const p=progRA[n];return p&&p.caI!=null?at(p.caI,`llista «Criteris d'avaluació» del RA${n}`):at(p?p.i:secIdx.prog??head0,`RA${n}`)};
+  if(cm){let bad=0;
+    if(secIdx.prog!=null)for(const r of curRA){const p=progRA[r.n];const list=p?p.cas:[];const miss=[];
+      for(const c of r.cas){const f=list.find(x=>x.id===c.id);
+        if(!f){if(!list.find(x=>sim(x.text,c.text)>.9))miss.push(c);continue}
+        const s=sim(f.text,c.text);
+        if(s<.97){if(s<.85)bad++;add('ca',s<.85?'err':'warn',`CA ${c.id}: la redacció no és la del currículum.`,{i:f.i,on:caListW(r.n),cerca:f.raw,fix:`Text oficial: «${c.id} ${c.text}».${wd(f.text,c.text)}`})}}
+      if(miss.length){bad++;const prevCA=list.length?list[list.length-1]:null;
+        add('ca','err',`RA${r.n}: falten ${miss.length===1?'el CA':'els CA'} ${miss.map(c=>c.id).join(', ')} a la llista de criteris.`,{i:p&&p.caI!=null?p.caI:(p?p.i:secIdx.prog),on:caListW(r.n),cerca:prevCA?prevCA.raw:(p?p.raw:"Criteris d'avaluació"),fix:'Afegir: '+miss.map(c=>`«${c.id} ${c.text}»`).join(' · ')})}
+      const extra=list.filter(x=>!r.cas.some(c=>c.id===x.id));
+      for(const x of extra){bad++;add('ca','err',`CA ${x.id} no existeix al currículum.`,{i:x.i,on:caListW(r.n),cerca:x.raw,fix:`El RA${r.n} té els CA ${r.n}.1 a ${r.n}.${r.cas.length}. Treure'l o corregir-ne el número.`})}}
+    /* si a un RA li falten 3 o més CA a les activitats, un sol punt per RA (amb tots els textos) */
+    const missBy={};for(const c of curCA)if(!refCA.has(c.id))(missBy[c.ra]=missBy[c.ra]||[]).push(c);
+    for(const ra in missBy){const L=missBy[ra];if(L.length<3)continue;bad++;const aT=acts.filter(a=>a.ra===+ra);
+      add('ca','err',`RA${ra}: ${L.length===curCA.filter(c=>c.ra===+ra).length?'cap dels seus CA':`els CA ${L.map(c=>c.id).join(', ')} no`} s'avalua${L.length===curCA.filter(c=>c.ra===+ra).length?'':'n'} a cap activitat.`,{i:aT.length?aT[0].i:secIdx.prog,on:aT.length?at(aT[0].i,`${aT.map(a=>actW(a)).join('; ')}, columna «CA»`):`RA${ra}`,cerca:aT.length?(aT[0].uname||aT[0].title):null,
+        fix:`Repartir-los a la columna CA de les activitats del RA${ra}: ${L.map(c=>`«${c.id} ${c.text}»`).join(' · ')}`})}
+    for(const c of curCA){if(refCA.has(c.id)||missBy[c.ra].length>=3)continue;bad++;const aT=acts.filter(a=>a.ra===c.ra);let best=null;
+      for(const a of aT)for(const x of a.acts){const s=sim(x.name,c.text);if(!best||s>best.s)best={s,a,x}}
+      add('ca','err',`CA ${c.id} no s'avalua a cap activitat.`,{i:best?best.a.i:(aT[0]||{}).i,on:aT.length?at(aT[0].i,`${aT.map(a=>actW(a)).join('; ')}, columna «CA»`):`RA${c.ra}`,cerca:best?best.x.cell:null,
+        fix:`«${c.id} ${c.text}». Afegir ${c.id} a la columna CA d'alguna activitat del RA${c.ra}${best?`; la més afí és ${unitLabel(best.a)} A${best.x.n} (taula ${tNo.get(best.a.i)}, fila ${best.x.row})`:''}.`})}
+    for(const[id,l]of refCA){if(curCA.some(c=>c.id===id))continue;bad++;const{a,x}=l[0];const ra=+id.split('.')[0];const rr=curRA.find(r=>r.n===ra);
+      add('ca','err',`L'activitat ${unitLabel(a)} ${x.code||"A"+x.n} cita el CA ${id}, que no existeix.`,{i:a.i,on:at(a.i,`${actW(a)}, fila ${x.row}, columna «CA»`)+(l.length>1?` (i ${l.length-1} més)`:''),cerca:x.cell,fix:rr?`El RA${ra} té els CA ${ra}.1 a ${ra}.${rr.cas.length}.`:`El mòdul no té RA${ra}.`})}
+    if(!bad)add('ca','ok',`Els ${curCA.length} CA hi són i tots s'avaluen.`)}
+  else{for(const n in progRA){const ne=progRA[n].cas.filter(c=>!refCA.has(c.id));
+      if(ne.length)add('ca','err',`RA${n}: ${ne.length===1?'el CA':'els CA'} ${ne.map(c=>c.id).join(', ')} no s'avaluen a cap activitat.`,{i:ne[0].i,on:caListW(n),cerca:ne[0].raw,fix:`Afegir-los a la columna CA d'alguna activitat del RA${n}.`});
+      else if(progRA[n].cas.length)add('ca','ok',`RA${n}: els ${progRA[n].cas.length} CA declarats s'avaluen.`)}}
+  {const fo=new Map();for(const[id,l]of refCA)for(const{a,x}of l)if(a.ra!=null&&+id.split('.')[0]!==a.ra){const k=a.i+'|'+x.row;if(!fo.has(k))fo.set(k,{a,x,ids:[]});fo.get(k).ids.push(id)}
+    const cmpId=(p,q)=>{const[a1,b1]=p.split('.').map(Number),[a2,b2]=q.split('.').map(Number);return a1-a2||b1-b2};
+    for(const{a,x,ids}of fo.values()){ids.sort(cmpId);const ras=[...new Set(ids.map(i=>'RA'+i.split('.')[0]))];
+      add('ca','err',`${unitLabel(a)} ${x.code||"A"+x.n}: cita ${ids.length===1?'el CA':'els CA'} ${ids.join(', ')}, que ${ids.length===1?'és':'són'} del ${ras.join(', ')}.`,{i:a.i,on:at(a.i,`${actW(a)}, fila ${x.row}, columna «CA»`),cerca:x.cell,fix:`Substituir-${ids.length===1?'lo':'los'} pels CA del RA${a.ra} que treballa aquesta activitat (${a.ra}.1, ${a.ra}.2…).`})}}
+  for(const a of acts)for(const x of a.acts)if(x.ra.length&&a.ra!=null&&!x.ra.includes(a.ra))add('ca','err',`${unitLabel(a)} ${x.code||"A"+x.n}: la columna RA diu ${x.ra.join(', ')} dins la taula del RA${a.ra}.`,{i:a.i,on:at(a.i,`${actW(a)}, fila ${x.row}, columna «RA»`),cerca:x.cell,fix:`Posar ${a.ra}.`});
+
+  /* Continguts */
+  const contW=progContI!=null?at(progContI,'llista «Continguts»'):"Programació de resultats d'aprenentatge";
+  if(cm){const pc=progCont.map(p=>canon(p.text));let missN=0;
+    if(!progCont.length)add('cont','err',"No hi ha cap llista de «Continguts».",{i:secIdx.prog,on:"Programació de resultats d'aprenentatge",fix:'Afegir l\'apartat «Continguts:» amb els continguts del currículum.'});
+    else for(const b of cm.conts){const miss=b.items.filter(it=>{const c=canon(it.text);return!pc.some(p=>p===c||(c.length>8&&p.includes(c))||sim(p,c)>.82)});
+      if(!miss.length)continue;missN+=miss.length;
+      add('cont','err',`Falten ${miss.length} ${miss.length===1?'contingut':'continguts'} del bloc ${b.n}${b.text?` «${b.text}»`:''}.`,{i:progContI,on:contW,cerca:'Continguts',fix:'Afegir: '+miss.map(x=>`«${x.text}»`).join(' · ')})}
+    if(progCont.length&&!missN)add('cont','ok',`Els ${cm.conts.reduce((s,b)=>s+b.items.length,0)} continguts del currículum hi són.`);
+    const ids=new Set(cm.conts.flatMap(b=>b.items.map(i=>i.id)));const blocks=new Set(cm.conts.map(b=>String(b.n)));
+    for(const a of acts)for(const x of a.acts){const bad=x.cont.filter(c=>!(c.includes('.')?ids.has(c):blocks.has(c)));
+      if(bad.length)add('cont','err',`${unitLabel(a)} ${x.code||"A"+x.n} cita ${bad.length===1?'el contingut':'els continguts'} ${bad.join(', ')}, que no existeixen.`,{i:a.i,on:at(a.i,`${actW(a)}, fila ${x.row}, columna «Cont.»`),cerca:x.cell,fix:`Els continguts van de l'1.1 al ${cm.conts.length}.${(cm.conts[cm.conts.length-1]||{items:[]}).items.length}. Revisar la numeració.`})}}
+  else{for(const n in progRA){const k=progRA[n].cont.length;if(!k)continue;const used=new Set();
+      for(const a of acts.filter(a=>a.ra===+n))for(const x of a.acts)for(const c of x.cont)used.add(String(c).replace(/\.$/,''));
+      const L=progRA[n].cont;const ids=L.map((t,i)=>{const m=String(t).match(/^\s*(\d+(?:\.\d+)*)(?!\d)/);return m?m[1]:String(i+1)});
+      /* llista de continguts comuna a tot el mòdul (blocs 1., 2., 3. sota un sol RA): comptar les citacions de totes les activitats */
+      if(new Set(ids.map(x=>x.split('.')[0])).size>1)for(const a of acts)for(const x of a.acts)for(const c of x.cont)used.add(String(c).replace(/\.$/,''));
+      const cov=id=>{const p=id.split('.');for(let j=p.length;j>0;j--)if(used.has(p.slice(0,j).join('.')))return true;return ids.some(o=>o.startsWith(id+'.')&&used.has(o))};
+      const missI=[];ids.forEach((id,i)=>{if(!cov(id))missI.push(i)});const miss=missI.map(i=>ids[i]);
+      if(miss.length)add('cont','warn',`RA${n}: cap activitat cita ${miss.length===1?'el contingut':'els continguts'} ${miss.join(', ')}.`,{i:progRA[n].contI,on:at(progRA[n].contI??progRA[n].i,`continguts del RA${n}`),cerca:L[missI[0]],fix:'Citar-los a la columna «Cont.» de les activitats o treure\'ls.'});
+      else add('cont','ok',`RA${n}: els ${k} continguts declarats es treballen.`)}
+    if(!progCont.length)add('cont','err',"No hi ha cap llista de «Continguts».",{i:secIdx.prog,on:"Programació de resultats d'aprenentatge",fix:'Afegir l\'apartat «Continguts:».'})}
+
+  /* Qualificació dels RA */
+  const headTot=acts.reduce((s,a)=>s+(a.qual&&a.qual.head!=null?a.qual.head:0),0);const partial=acts.some(a=>a.qual&&a.qual.head!=null);
+  for(const a of acts){const q=a.qual;if(!q){add('qra','err',`${unitLabel(a)}: falta la taula de qualificació.`,{i:a.i,on:at(a.i,`després de la ${actW(a)}`),cerca:a.uname||a.title,fix:"Afegir la taula «Qualificació dels resultats d'aprenentatge» amb instruments i percentatges, a l'apartat d)."});continue}
+    for(const v of q.vals){const s=v.ps.reduce((x,y)=>x+(y||0),0);const target=q.head??100;const W=at(q.i,`${qualW(a,q)}, fila «${v.first}»`);
+      if(!near(s,target,.05))add('qra','err',`${unitLabel(a)}: els percentatges sumen ${fmt(s)} % i la capçalera indica ${fmt(target)} %.`,{i:q.i,on:W,cerca:a.uname,fix:`${v.cells.map((c,k)=>`${q.names[k]||'?'} ${c}`).join(' + ')} = ${fmt(s)} %. Ajustar-los o canviar la capçalera «(${fmt(target)}%)».`});
+      if(a.ra!=null&&v.ra!==a.ra)add('qra','err',`${unitLabel(a)}: la taula de qualificació diu «RA${v.ra}», però les activitats són del RA${a.ra}.`,{i:q.i,on:W,cerca:a.uname,fix:`Canviar «RA${v.ra}» per «RA${a.ra}» a la primera columna (la taula va just després de les activitats de ${unitLabel(a)}).`});
+      if(v.mixed){const dots=v.cells.filter(c=>/\d\.\d/.test(c));add('qra','warn',`${unitLabel(a)}: es barregen decimals amb punt i amb coma.`,{i:q.i,on:W,cerca:dots[0],fix:dots.map(c=>`«${c}» → «${c.replace('.',',')}»`).join(' · ')})}}
+    if(!q.vals.length)add('qra','err',`${unitLabel(a)}: la taula de qualificació no té cap fila «RAx».`,{i:q.i,on:at(q.i,qualW(a,q)),cerca:a.uname,fix:`Afegir la fila «RA${a.ra}» amb els percentatges.`});
+    const used=new Set(a.acts.flatMap(x=>x.instr));const names=q.names.filter(Boolean);
+    const codeOf=n=>{const m=String(n).match(/\(\s*([A-Za-z]{1,3}\d*)\s*\)/);return m?m[1]:null};const coded=names.some(n=>codeOf(n));
+    const direct=!coded&&names.some(n=>used.has(n));const orphan=[],unused=[];
+    for(const ins of used){const pre=ins.replace(/\d+$/,'').toUpperCase();const ok=coded?names.some(n=>codeOf(n)===ins):direct?names.includes(ins):names.some(n=>(INSTR_MAP[pre]||/$^/).test(n));if(!ok&&(coded||direct||INSTR_MAP[pre]))orphan.push(ins)}
+    for(const n of names){const c=codeOf(n);const ok=c?used.has(c):direct?used.has(n):[...used].some(ins=>(INSTR_MAP[ins.replace(/\d+$/,'').toUpperCase()]||/$^/).test(n));if(!ok)unused.push(n)}
+    if(orphan.length)add('qra','warn',`${unitLabel(a)}: les activitats fan servir ${orphan.join(', ')}, que no surten a la taula de qualificació.`,{i:q.i,on:`${at(a.i,actW(a)+', columna «Instruments»')} i ${qualW(a,q)}`,cerca:a.uname,fix:'Afegir una columna per a aquests instruments o treure\'ls de les activitats.'});
+    if(unused.length)add('qra','warn',`${unitLabel(a)}: la taula de qualificació inclou ${unused.join(', ')}, que cap activitat utilitza.`,{i:q.i,on:`${at(q.i,qualW(a,q))} i ${actW(a)}, columna «Instruments»`,cerca:a.uname,fix:'Afegir l\'instrument a alguna activitat o treure la columna.'})}
+  for(const q of orphanQual)add('qra','warn',"Hi ha una taula de qualificació que no va després de cap taula d'activitats.",{i:q.i,on:at(q.i,`taula ${tNo.get(q.i)}`),fix:'Moure-la darrere de la taula d\'activitats corresponent.'});
+  if(!/recuperaci/i.test(P.map(p=>p.text).join(' ')))add('qra','warn','No s\'esmenta la recuperació dels RA no superats.',{i:secIdx.aval,on:'Avaluació i qualificació del mòdul',fix:'Afegir: «En cas de no superar el RA de forma contínua, es realitzarà una prova en el període de recuperació establert pel centre.»'});
+  if(!R.checks.qra.some(c=>c.sev==='err')&&acts.length)add('qra','ok','Totes les taules de qualificació sumen el que indiquen i corresponen al seu RA.');
+
+  /* Qualificació del mòdul */
+  const avalP=P.filter(p=>secIdx.aval!=null&&p.i>secIdx.aval&&(secIdx.esp==null||p.i<secIdx.esp));const avalText=avalP.map(p=>p.text).join('\n');
+  const W2={};let fP=null;
+  let WE=null;const wv=(v,pc)=>{let w=parseFloat(v.replace(',','.'));if(pc||w>1)w/=100;return w};
+  for(let k=0;k<avalP.length;k++){const p=avalP[k];if(!/[×xX*⋅]\s*Q?\s*RA\s*\d/.test(p.text))continue;fP=p;
+    /* la fórmula pot continuar als paràgrafs següents si la línia acaba o la següent comença amb «+» */
+    let txt=p.text;for(let j=k+1;j<avalP.length&&(/\+\s*$/.test(avalP[j-1].text)||/^\s*\+/.test(avalP[j].text))&&/RA/.test(avalP[j].text);j++)txt+=' '+avalP[j].text;
+    for(const x of txt.matchAll(/(\d+(?:[.,]\d+)?)\s*(%)?\s*[×xX*⋅]\s*Q?\s*RA\s*(\d+)/g))W2[+x[3]]=wv(x[1],x[2]);
+    const e=txt.match(/(\d+(?:[.,]\d+)?)\s*(%)?\s*[×xX*⋅]\s*Q?\s*RAE\b/);if(e)WE=wv(e[1],e[2]);break}
+  if(!Object.keys(W2).length)for(const p of avalP){const ms=[...p.text.matchAll(/RA\s*(\d+)\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*%/g)];if(!ms.length)continue;fP=p;for(const x of ms)W2[+x[1]]=parseFloat(x[2].replace(',','.'))/100;break}
+  R.weights=W2;const fW=fP?at(fP.i,'fórmula de la nota del mòdul'):'Avaluació i qualificació del mòdul',fC=fP?fP.text:null,fI=fP?fP.i:secIdx.aval;
+  if(secIdx.aval==null)add('qmp','err',"Falta l'apartat «Avaluació i qualificació del mòdul».",{i:secIdx.esp,on:'Abans de «Espais, equipaments i recursos del mòdul»',fix:"Afegir l'apartat amb la fórmula de la nota del mòdul."});
+  if(!Object.keys(W2).length)add('qmp','err',"No s'ha trobat la fórmula de la nota del mòdul.",{i:secIdx.aval,on:'Avaluació i qualificació del mòdul',fix:`Escriure-la com a text, per exemple «QM = ${raNums.map(n=>`0,xx × RA${n}`).join(' + ')}».`});
+  else{const s=Object.values(W2).reduce((a,b)=>a+b,0)+(WE||0);
+    if(!near(s,1,.005))add('qmp','err',`Els pesos de la fórmula sumen ${fmt(s*100)} %.`,{i:fI,on:fW,cerca:fC,fix:`${Object.entries(W2).map(([n,w])=>`RA${n} ${fmt(w)}`).join(' + ')}${WE!=null?` + RAE ${fmt(WE)}`:''} = ${fmt(s)}. Ha de sumar 1.`});
+    const miss=raNums.filter(n=>W2[n]==null),extra=Object.keys(W2).map(Number).filter(n=>!raNums.includes(n));
+    if(miss.length)add('qmp','err',`La fórmula no inclou ${miss.map(n=>'RA'+n).join(', ')}.`,{i:fI,on:fW,cerca:fC,fix:'Afegir-los amb el seu pes.'});
+    if(extra.length&&raNums.length)add('qmp','err',`La fórmula inclou ${extra.map(n=>'RA'+n).join(', ')}, que no existeixen.`,{i:fI,on:fW,cerca:fC,fix:'Treure\'ls.'});
+    if(partial&&near(headTot,100,.5)){for(const n of raNums){const tl=acts.filter(a=>a.ra===n&&a.qual&&a.qual.head!=null);const t=tl.reduce((s,a)=>s+a.qual.head,0);const w=W2[n];
+        const row=H.rows.find(r=>r.ra===n);if(row){row.wQM=w;row.wTab=t/100}
+        if(w!=null&&!near(w*100,t,.05))add('qmp','err',`RA${n}: pesa ${fmt(w*100)} % a la fórmula, però les seves taules de qualificació sumen ${fmt(t)} %.`,{i:fI,on:fW,cerca:fC,fix:`${tl.map(a=>`taula ${tNo.get(a.qual.i)} (${unitLabel(a)}) ${fmt(a.qual.head)} %`).join(' + ')} = ${fmt(t)} %. Posar ${fmt(t/100)} × RA${n} a la fórmula o ajustar les taules.`})}}
+    else if(partial)add('qmp','warn',`Les capçaleres de les taules de qualificació sumen ${fmt(headTot)} %, no 100 %.`,{i:fI,on:'Taules de qualificació de tots els RA',fix:acts.filter(a=>a.qual&&a.qual.head!=null).map(a=>`t.${tNo.get(a.qual.i)} ${fmt(a.qual.head)}%`).join(' + ')});
+    for(const r of H.rows)if(r.wQM==null)r.wQM=W2[r.ra];
+    if(/pes d'hores|pes de les hores|segons (les|el pes de les) hores|ponderad\w+ segons el pes d'hores/i.test(avalText)&&centre){
+      const base=WE!=null&&meta.total?meta.total:centre;const off=raList.filter(r=>W2[r.n]!=null&&!near(W2[r.n],r.hours/base,.006));
+      if(off.length){const hp=P.find(p=>avalP.includes(p)&&/hores/i.test(p.text));add('qmp','warn','El text diu que la nota es pondera per hores, però la fórmula no ho fa.',{i:pi(hp)??fI,on:fW,cerca:hp?hp.text:fC,fix:`Per hores seria: ${raList.map(r=>`${fmt(Math.round(r.hours/base*1000)/1000)} × RA${r.n}`).join(' + ')}${WE!=null&&meta.total?` + ${fmt(Math.round((meta.total-centre)/meta.total*1000)/1000)} × RAE`:''}. O bé canviar el text del paràgraf.`})}}
+    if(!R.checks.qmp.some(c=>c.sev==='err'))add('qmp','ok',`Fórmula: ${Object.entries(W2).map(([n,w])=>`${fmt(w)}·RA${n}`).join(' + ')}${WE!=null?` + ${fmt(WE)}·RAE`:''}.`)}
+  if(!/(superar|aprovar)[^.]*(independent|cada)[^.]*5/i.test(avalText+' '+P.map(p=>p.text).join(' ')))add('qmp','warn','No s\'indica que cal superar cada RA amb un 5 o més.',{i:secIdx.aval,on:'Avaluació i qualificació del mòdul',fix:"Afegir: «Per superar el mòdul cal superar de forma independent tots els RA amb una nota igual o superior a 5.»"});
+
+  /* 80-20 */
+  const all=B.map(b=>b.type==='p'?b.text:b.rows.map(r=>r.raw.join(' ')).join(' ')).join('\n');
+  const a8=P.filter(p=>/80\s*%/.test(p.text)&&/assist|absènc|falt/i.test(p.text));
+  const T8="«L'alumne ha d'haver assistit com a mínim al 80 % de les hores. Si les faltes d'assistència superen el 20 %, no tindrà dret a l'avaluació contínua.»";
+  if(a8.length&&/20\s*%/.test(a8.map(p=>p.text).join(' ')))add('ass','ok',`Norma 80-20 present (${a8.length} ${a8.length===1?'menció':'mencions'}).`);
+  else if(a8.length)add('ass','warn',"S'esmenta el 80 % d'assistència però no el 20 % de faltes.",{i:a8[0].i,on:at(a8[0].i,'paràgraf de l\'assistència'),cerca:a8[0].text,fix:`Completar-lo: ${T8}`});
+  else add('ass','err',"No hi ha la norma d'assistència 80-20.",{i:secIdx.aval,on:"Avaluació i qualificació del mòdul (o l'apartat d) de cada RA)",fix:`Afegir: ${T8}`});
+
+  /* Estructura i format */
+  let last=-1,prevL='la capçalera';for(const s of SECTIONS){const i=secIdx[s.k];
+    if(i==null)add('est','err',`Falta l'apartat «${s.l}».`,{i:last>=0?last+0.5:head0,on:`Després de ${prevL}`,fix:`Afegir el títol «${s.l}» i el seu contingut.`});
+    else{if(i<last)add('est','warn',`L'apartat «${s.l}» no és al lloc que toca.`,{i,on:secAt(i),cerca:P.find(p=>p.i===i).text,fix:`Ha d'anar després de ${prevL}.`});last=Math.max(last,i);prevL=`«${s.l}»`}}
+  if(!gridT)add('est','warn',"No hi ha la graella de setmanes.",{i:secIdx.org,on:'Organització',fix:'Afegir la taula de setmanes (1–33) amb la franja de cada RA.'});
+  for(let k=0;k<acts.length;k++){const a=acts[k],end=k+1<acts.length?acts[k+1].i:(signT?signT.i:Infinity);const seg=P.filter(p=>p.i>a.i&&p.i<end).map(p=>p.text).join('\n');
+    const lack=[];if(!/Metodologia/i.test(seg))lack.push('c) Metodologia');if(!/Instruments d'avaluaci/i.test(seg))lack.push("d) Instruments d'avaluació");if(!/Espais, equipaments/i.test(seg))lack.push('e) Espais, equipaments i recursos');
+    if(lack.length)add('est','err',`${unitLabel(a)}: falten apartats després de la taula d'activitats.`,{i:a.i,on:at(a.i,`entre la ${actW(a)} i la taula següent`),cerca:a.uname||a.title,fix:`Afegir: ${lack.join(' · ')}.`});
+    const seen={};for(const x of a.acts){const c=canon(x.name);if(!c)continue;(seen[c]=seen[c]||[]).push(x)}
+    for(const g of Object.values(seen))if(g.length>1)add('est','warn',`${unitLabel(a)}: ${g.map(x=>x.code||'A'+x.n).join(', ')} tenen el mateix títol.`,{i:a.i,on:at(a.i,`${actW(a)}, files ${g.map(x=>x.row).join(', ')}`),cerca:g[0].cell,fix:'Donar un títol propi a cada activitat.'})}
+  if(!signT)add('est','err',"Falta la taula de signatures.",{i:Infinity,on:'Final del document',fix:'Afegir la taula Elaboració / Revisió / Aprovació.'});
+  else{const lab=signT.rows.map(r=>r.raw[0]||'');const miss=['Elaboració','Revisió','Aprovació'].filter(k=>!lab.some(l=>l.startsWith(k.slice(0,-1))));
+    if(miss.length)add('est','err',`A la taula de signatures falta ${miss.join(' i ')}.`,{i:signT.i,on:`Final del document, ${TT(signT.i,'signatures')}`,cerca:'Elaboració',fix:`Afegir ${miss.length===1?'la fila':'les files'} ${miss.map(x=>`«${x}»`).join(' i ')} amb la columna de signatura.`});
+    const who=(signT.rows.find(r=>/^Elaboraci/i.test(r.raw[0]))||{raw:[]}).raw[1]||'';meta.author=who;
+    if(xr&&xr.prof&&who){const tok=s=>canon(s).split(' ').filter(w=>w.length>2);const ok=tok(xr.prof).some(w=>tok(who).includes(w));
+      if(!ok)add('est','warn',`Elaborada per «${who}»; al full de revisió consta «${xr.prof}».`,{i:signT.i,on:`${TT(signT.i,'signatures')}, fila «Elaboració»`,cerca:who,fix:'Confirmar qui l\'ha elaborada i corregir el document o el full.'})}}
+  const courseP=P.find(p=>/realitza\s+(?:en|a|durant)\s+(?:el\s+)?([1-4]|primer|segon|tercer|quart)/i.test(p.text));
+  if(xr&&meta.course&&xr.curs&&meta.course!==xr.curs)add('est','err',`El document diu ${ORD(meta.course)} curs i al full de revisió és de ${ORD(xr.curs)} curs.`,{i:pi(courseP),on:secAt(pi(courseP)),cerca:courseP.text,fix:`Escriure «Aquest mòdul es realitza en el ${ORD(xr.curs)} curs.»`});
+  if(!meta.course)add('est','warn',"No s'indica a quin curs es fa el mòdul.",{i:raSum?raSum.i:secIdx.rel,on:"Relació d'unitats formatives i nuclis formatius, sota la taula resum",fix:xr&&xr.curs?`Afegir «Aquest mòdul es realitza en el ${ORD(xr.curs)} curs.» (és el curs que indica el full de revisió).`:'Afegir «Aquest mòdul es realitza en el 1r curs.» (o el curs que toqui).'});
+  const ufP=P.filter(p=>/unitat formativa/i.test(p.text)&&!/RELACI/i.test(p.text));
+  if(ufP.length)add('est','warn',`${ufP.length} ${ufP.length===1?'paràgraf parla':'paràgrafs parlen'} d'«unitat formativa» (nomenclatura antiga).`,{i:ufP[0].i,on:[...new Set(ufP.map(p=>secAt(p.i)))].join('; '),cerca:'unitat formativa',fix:'Cercar «unitat formativa» al Word (Ctrl+F) i canviar-ho per «resultat d\'aprenentatge» o «unitat», segons el cas.'});
+  const sp=[];for(const b of B){if(b.type==='p'){if(spanishScore(b.text)>=2)sp.push({i:b.i,t:b.text,on:at(b.i,'paràgraf')})}
+    else b.rows.forEach((r,ri)=>r.raw.forEach(c=>{if(spanishScore(c)>=2)sp.push({i:b.i,t:c,on:at(b.i,`taula ${tNo.get(b.i)}, fila ${ri+1}`)})}))}
+  const spU=[];for(const x of sp)if(!spU.some(y=>y.t===x.t))spU.push(x);
+  for(const x of spU.slice(0,8))add('est','warn','Text en castellà.',{i:x.i,on:x.on,cerca:x.t,fix:'Traduir-lo al català.'});
+  if(spU.length>8)add('est','warn',`I ${spU.length-8} fragments més en castellà.`,{i:spU[8].i,on:spU[8].on});
+  for(const b of B){const texts=b.type==='p'?[[b.text,'paràgraf']]:b.rows.flatMap((r,ri)=>r.raw.map(c=>[c,`taula ${tNo.get(b.i)}, fila ${ri+1}`]));
+    for(const[t,w]of texts){const ph=t.match(/\[(PENDENT[^\]]*|XXX|TODO)[^\]]*\]|\bXXX\b/i);if(ph)add('est','warn',`Marca pendent: «${ph[0]}».`,{i:b.i,on:at(b.i,w),cerca:ph[0],fix:'Resoldre-la i treure la marca.'});
+      if((cyc==='TM10'||cyc==='TMA0')&&/aeron[aà]utic|aeronau|\bavi[oó]\b/i.test(t))add('est','warn','Referència aeronàutica en un mòdul d\'automoció.',{i:b.i,on:at(b.i,w),cerca:(t.match(/[^.;\n]*aeron[aà]utic[^.;\n]*/i)||[t])[0],fix:'Probablement copiat d\'una altra programació: adaptar-ho al vehicle.'});
+      if(/geom[eè]trica/i.test(t)&&/∑/.test(t))add('est','warn','La fórmula ∑x/n és una mitjana aritmètica, però el text diu «geomètrica».',{i:b.i,on:at(b.i,w),cerca:t,fix:'Canviar «geomètrica» per «aritmètica».'})}}
+  if(!R.checks.est.some(c=>c.sev==='err'||c.sev==='warn'))add('est','ok','Estructura completa i en ordre.');
+
+  for(const k in R.checks)for(const c of R.checks[k]){if(c.sev==='err')R.errors++;if(c.sev==='warn')R.warns++}
+  R.units=units.length;R.actsN=acts.reduce((s,a)=>s+a.acts.length,0);R.raN=raNums.length;
+  return R}
+function unitLabel(a){return`RA${a.ra??'?'}${a.unit?' '+a.unit:''}`}
+const colState=(R,k)=>{const l=R.checks[k];if(!l.length||l.every(c=>c.sev==='info'))return'N';return l.some(c=>c.sev==='err')?'F':'X'};
+const colWarn=(R,k)=>R.checks[k].some(c=>c.sev==='warn');
+const sState=R=>COLS.some(c=>colState(R,c.k)==='F')?'F':'X';
+const xlVal=s=>s==='X'?'X':s==='F'?'-':'';
+const cutS=(s,n=60)=>{s=String(s||'').replace(/\s*\n\s*/g,' ');if(s.length<=n)return s;const c=s.slice(0,n);const sp=c.lastIndexOf(' ');return sp>20?c.slice(0,sp):c};
+function issues(R,onlyErr){const l=[];for(const c of COLS)for(const x of R.checks[c.k])if(x.sev==='err'||(!onlyErr&&x.sev==='warn'))l.push({...x,col:c});
+  l.sort((a,b)=>(a.i??1e9)-(b.i??1e9)||COLS.indexOf(a.col)-COLS.indexOf(b.col));
+  const out=[],key=x=>x.col.k+'|'+x.msg+'|'+x.fix;
+  for(const x of l){const g=out.find(y=>key(y)===key(x));
+    if(g){g.count++;if(x.on&&!g.ons.includes(x.on))g.ons.push(x.on);if(x.cerca&&!g.cercas.includes(x.cerca))g.cercas.push(x.cerca)}
+    else out.push({...x,count:1,ons:x.on?[x.on]:[],cercas:x.cerca?[x.cerca]:[]})}
+  for(const g of out){let ons=g.ons,pre='';const first=(ons[0]||'').split(' › ')[0];
+    if(ons.length>1&&ons.every(o=>o.startsWith(first+' › '))){pre=first+' › ';ons=ons.map(o=>o.slice(pre.length))}
+    g.on=pre+(ons.length>4?ons.slice(0,4).join(' · ')+` · i ${ons.length-4} llocs més`:ons.join(' · '));if(g.count>1)g.msg=`${g.msg} (${g.count} vegades)`}
+  return out}
+function observacions(R){return issues(R).map((x,k)=>`${k+1}. ${x.sev==='err'?'✗':'!'} [${x.col.label}] ${x.msg}${x.on?`\n   On: ${x.on}`:''}${x.cercas&&x.cercas.length?`\n   Cerca al Word: ${x.cercas.slice(0,6).map(c=>`«${cutS(c)}»`).join(' / ')}`:''}${x.fix?`\n   Què cal fer: ${x.fix}`:''}`)}
+const obsKey=R=>{const l=[];for(const c of COLS)for(const x of R.checks[c.k])if(x.sev==='err'||x.sev==='warn')l.push(`[${c.label}] ${x.msg}`);return[...new Set(l)]};
+
+/* ================= estat i interfície ================= */
+const S={curr:{},excel:null,excelName:'',xfiles:[],reports:[],sel:null,demo:false,onlyErr:false,cycle:''};
+const LSC='revprog.cycle.v1',LSRP='revprog.reportopts.v1';
+try{S.cycle=localStorage.getItem(LSC)||''}catch(e){}
+/* ---- cicles ---- */
+function sheetCycle(name){const s=S.excel&&S.excel.sheets.find(x=>x.name===name);return s?s.cycle:null}
+const repCycle=R=>R.meta.cycle||R.meta.fileCycle||R.meta.assumedCycle||(R.excel?sheetCycle(R.excel.sheet):null)||null;
+const inCycle=R=>!S.cycle||repCycle(R)===S.cycle;
+const visibleReports=()=>S.reports.filter(inCycle);
+function cycleList(){const ks=new Set(Object.keys(CYCLES));Object.keys(S.curr).forEach(k=>ks.add(k));
+  if(S.excel)S.excel.sheets.forEach(s=>s.cycle&&ks.add(s.cycle));S.reports.forEach(r=>{const c=repCycle(r);if(c)ks.add(c)});return[...ks]}
+function cycInfo(k){const c=CYCLES[k]||{},cu=S.curr[k];const lvl=(cu&&cu.level)||c.level||'';
+  return{code:k,label:c.label||((lvl==='CFPS'?'GS ':lvl==='CFPM'?'GM ':'')+k),name:(cu&&/[A-Za-zÀ-ÿ]{3}/.test(cu.name||'')&&cu.name)||c.name||'',level:lvl}}
+const cycLabel=k=>{if(!k)return'Sense cicle';const i=cycInfo(k);return`${i.label} (${k})`};
+function setCycle(k){S.cycle=k;try{localStorage.setItem(LSC,k)}catch(e){}const v=visibleReports();if(!v.some(r=>r.file===S.sel))S.sel=v[0]?v[0].file:null;render()}
+const ctxNow=()=>({curr:S.curr,excel:S.excel,cycle:S.cycle||null});
+const LS='revprog.curr.v1';
+try{const c=JSON.parse(localStorage.getItem(LS)||'null');if(c&&typeof c==='object')S.curr=c}catch(e){}
+const saveCurr=()=>{try{localStorage.setItem(LS,JSON.stringify(S.curr))}catch(e){}};
+const LSR='revprog.reports.v1',LSX='revprog.excel.v1',LSXR='revprog.excelraw.v1';
+const b64=ab=>{const u=new Uint8Array(ab);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
+function saveState(){try{localStorage.setItem(LSR,JSON.stringify(S.reports.map(({blocks,...r})=>r)));localStorage.setItem(LSX,JSON.stringify(S.excel?{excel:S.excel,name:S.excelName}:null))}catch(e){}}
+const dt=t=>{const d=new Date(t);return`${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`};
+/* Clau del mòdul: si no es pot identificar el codi, el fitxer és la clau (mai es barregen mòduls diferents) */
+function modKey(R){if(R.excel)return`X|${R.excel.file||''}|${R.excel.sheet}|${R.excel.row}`;const c=R.meta.cycle||R.meta.fileCycle||R.meta.assumedCycle||'?';
+  if(R.meta.optatiu){const n=optNum(R.meta.titleName)||optNum(R.meta.title)||optNum(R.file);return n?`O|${c}|${n}`:`F|${R.file}`}
+  const code=R.meta.codeNum??R.meta.fileCode;return code!=null?`M|${c}|${code}`:`F|${R.file}`}
+const modName=R=>R.meta.codeNum!=null?`MP ${R.meta.codeNum}${R.meta.optatiu?' ('+(R.meta.titleName||'optatiu')+')':''}`:R.meta.optTok?`MP ${R.meta.optTok} (${R.meta.titleName||'optatiu'})`:R.file;
+function snap(R){return{at:R.at,file:R.file,errors:R.errors,warns:R.warns,msgs:obsKey(R)}}
+function replaceAt(i,R){const o=S.reports[i];R.history=[...(o.history||[]),snap(o)];S.reports[i]=R;S.sel=R.file}
+function upsert(R){const k=modKey(R);const i=S.reports.findIndex(o=>o.file===R.file||modKey(o)===k);
+  if(i>=0){const old=S.reports[i].file;replaceAt(i,R);return old}R.history=[];S.reports.push(R);S.sel=R.file;return null}
+const $=id=>document.getElementById(id);
+function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.remove('on'),2200)}
+function showErr(t){const d=document.createElement('div');d.className='msg';d.textContent=t;$('errors').appendChild(d);setTimeout(()=>d.remove(),9000)}
+async function copy(text,ok){try{await navigator.clipboard.writeText(text);toast(ok)}catch(e){const f=$('fallback');f.hidden=false;f.value=text;f.focus();f.select();toast('Selecciona i copia el text del quadre inferior')}}
+
+function reanalyze(){S.reports=S.reports.map(r=>r.blocks?Object.assign(analyze(r.blocks,r.file,{curr:S.curr,excel:S.excel,cycle:r.meta.assumedCycle||S.cycle||null}),{blocks:r.blocks,history:r.history||[]}):r)}
+async function onCurr(files){for(const f of files){try{const blocks=await readDocx(await f.arrayBuffer());const c=parseCurriculum(blocks,f.name);
+    if(!c.code){showErr(`${f.name}: no s'ha pogut saber de quin cicle és (cal que el nom contingui MP_TM10, MP_TMA0 o MP_TMB0).`);continue}
+    const nmod=Object.values(c.modules).filter(m=>m.ras.length).length;if(!nmod){showErr(`${f.name}: no s'hi han trobat mòduls amb resultats d'aprenentatge.`);continue}
+    S.curr[c.code]=c;toast(`Currículum ${c.code}: ${nmod} mòduls llegits`)}catch(e){showErr(`${f.name}: ${e.message}`)}}
+  saveCurr();reanalyze();saveState();render()}
+/* Diversos fulls de revisió: cada fitxer es guarda sencer (per poder-hi escriure després) i les seves files s'ajunten a S.excel */
+function mergeX(){if(!S.xfiles.length){S.excel=null;S.excelName='';return}
+  S.excel={rows:S.xfiles.flatMap(f=>f.excel.rows.map(r=>({...r,file:f.name}))),sheets:S.xfiles.flatMap(f=>f.excel.sheets.map(x=>({...x,file:f.name})))};
+  S.excelName=S.xfiles.map(f=>f.name).join(' + ')}
+function saveX(){try{localStorage.setItem(LSXR,JSON.stringify(S.xfiles.map(f=>({name:f.name,raw:f.raw}))))}catch(e){}}
+async function onXls(files){if(!Array.isArray(files))files=[files];const ok=[];
+  for(const file of files){try{const ab=await file.arrayBuffer();const wb=XLSX.read(ab,{type:'array'});const x=parseExcel(wb);if(!x.rows.length)throw new Error("no s'hi ha trobat la columna «Professor que lliura la programació»");
+      const f={name:file.name,raw:b64(ab),excel:x};const i=S.xfiles.findIndex(y=>y.name===file.name);if(i>=0)S.xfiles[i]=f;else S.xfiles.push(f);ok.push(`${file.name} (${x.rows.length} mòduls)`)}
+    catch(e){showErr(`${file.name}: ${e.message}`)}}
+  if(!ok.length)return;if(S.demo){const keep=S.xfiles;clearDemo(true);S.xfiles=keep}mergeX();saveX();reanalyze();saveState();render();toast(`Full de revisió: ${ok.join(' · ')}`)}
+function removeX(name){S.xfiles=S.xfiles.filter(f=>f.name!==name);mergeX();saveX();reanalyze();saveState();render()}
+async function onProg(files){S.demo=false;
+  const L={total:files.length,added:[],newer:[],dup:[],other:[],errors:[],noTitle:[]};const batch=new Map();
+  for(const f of files){
+    if(!/\.docx$/i.test(f.name)){L.errors.push({f:f.name,why:/\.doc$/i.test(f.name)?'és un .doc antic: obre\'l amb Word i desa\'l com a .docx':'no és un fitxer .docx'});continue}
+    try{const blocks=await readDocx(await f.arrayBuffer());const R=analyze(blocks,f.name,ctxNow());R.blocks=blocks;
+      const rc=repCycle(R);if(S.cycle&&rc&&rc!==S.cycle)L.other.push({f:f.name,why:cycLabel(rc)});
+      if(!R.meta.title)L.noTitle.push({f:f.name});
+      const k=modKey(R),inBatch=batch.get(k),old=upsert(R);batch.set(k,f.name);
+      if(inBatch)L.dup.push({f:f.name,old:inBatch,mod:modName(R),dup:true});
+      else if(old)L.newer.push({f:f.name,old,mod:modName(R),same:old===f.name});
+      else L.added.push({f:f.name,mod:modName(R)})}
+    catch(e){L.errors.push({f:f.name,why:/zip|central directory|end of data/i.test(e.message)?'el fitxer està malmès o no és un Word real (.docx)':e.message})}}
+  saveState();const v=visibleReports();if(!v.some(r=>r.file===S.sel))S.sel=v.length?v[v.length-1].file:null;
+  S.loadLog=L;render()}
+function renderLoadLog(){const el=$('loadLog'),L=S.loadLog;if(!L){el.hidden=true;return}el.hidden=false;
+  const li=a=>a.map(x=>`<li><b class="mono">${esc(x.f)}</b>${x.why?` — ${esc(x.why)}`:''}${x.dup?` — <b>ha substituït ${esc(x.old)}</b> (els dos s'han identificat com a ${esc(x.mod)})`:x.old&&!x.same?` — ${esc(x.mod)}: substitueix la versió anterior <span class="mono">${esc(x.old)}</span>`:''}${x.same?' — mateix fitxer carregat de nou: queda com a revisió nova':''}</li>`).join('');
+  const shown=L.total-L.errors.length-L.dup.length;
+  el.innerHTML=`<div class="ll-h"><b>Càrrega: ${L.total} ${L.total===1?'fitxer':'fitxers'} → ${shown} ${shown===1?'programació':'programacions'} a la taula</b><button type="button" id="llClose">Tancar</button></div>
+   ${L.errors.length?`<div class="ll err"><b>No s'han pogut llegir (${L.errors.length})</b><ul>${li(L.errors)}</ul></div>`:''}
+   ${L.dup.length?`<div class="ll err"><b>S'han identificat com el mateix mòdul que un altre fitxer (${L.dup.length})</b><p>Només es conserva l'últim. Si són mòduls diferents, revisa el títol i el codi de la capçalera de cada document.</p><ul>${li(L.dup)}</ul></div>`:''}
+   ${L.other.length?`<div class="ll warn"><b>D'un altre cicle: no es veuen amb el filtre ${esc(cycLabel(S.cycle))} (${L.other.length})</b><ul>${li(L.other)}</ul></div>`:''}
+   ${L.noTitle.length?`<div class="ll warn"><b>Sense títol «MP codi: nom» reconegut (${L.noTitle.length})</b><p>S'han carregat igualment, però no es pot contrastar el mòdul amb el currículum ni amb el full de revisió fins que el títol tingui el format correcte.</p><ul>${li(L.noTitle)}</ul></div>`:''}
+   ${L.newer.length?`<div class="ll"><b>Versions noves de mòduls ja revisats (${L.newer.length})</b><ul>${li(L.newer)}</ul></div>`:''}`;
+  $('llClose').onclick=()=>{S.loadLog=null;renderLoadLog()}}
+async function onReplace(file,old){try{const blocks=await readDocx(await file.arrayBuffer());const R=analyze(blocks,file.name,{curr:S.curr,excel:S.excel,cycle:old.meta.assumedCycle||S.cycle||null});R.blocks=blocks;
+    if(modKey(R)!==modKey(old)){showErr(`${file.name} és de ${modName(R)} i no pot substituir ${modName(old)}. Carrega'l des del pas 3.`);return}
+    S.demo=false;const i=S.reports.indexOf(old);replaceAt(i,R);saveState();render();toast(`${modName(R)}: revisió ${R.history.length+1} feta`)}catch(e){showErr(`${file.name}: ${e.message}`)}}
+function clearDemo(full=true){S.demo=false;S.reports=[];S.sel=null;if(full){S.excel=null;S.excelName='';S.xfiles=[]}try{localStorage.removeItem(LSR);localStorage.removeItem(LSX);if(full)localStorage.removeItem(LSXR)}catch(e){}render()}
+
+function bindDrop(label,input,fn,multi){input.addEventListener('change',()=>{const fs=[...input.files];input.value='';if(fs.length)fn(multi?fs:fs[0])});
+  label.addEventListener('dragover',e=>{e.preventDefault();label.classList.add('over')});label.addEventListener('dragleave',()=>label.classList.remove('over'));
+  label.addEventListener('drop',e=>{e.preventDefault();label.classList.remove('over');const fs=[...e.dataTransfer.files];if(fs.length)fn(multi?fs:fs[0])})}
+$('xlsChips').addEventListener('click',e=>{const b=e.target.closest('[data-xrm]');if(!b)return;e.preventDefault();e.stopPropagation();removeX(b.dataset.xrm)});
+bindDrop($('dropCurr'),$('inCurr'),onCurr,true);bindDrop($('dropXls'),$('inXls'),onXls,true);bindDrop($('dropProg'),$('inProg'),onProg,true);
+$('btnClear').addEventListener('click',()=>clearDemo(true));
+$('btnWipe').addEventListener('click',e=>{const b=e.currentTarget;if(b.dataset.armed){delete b.dataset.armed;b.textContent='Esborrar-ho tot';clearDemo(true);toast('Revisió esborrada');return}
+  b.dataset.armed='1';b.textContent='Confirma: esborrar revisions';setTimeout(()=>{if(b.dataset.armed){delete b.dataset.armed;b.textContent='Esborrar-ho tot'}},4000)});
+
+function rowsModel(){const used=new Set();const groups=[];
+  if(S.excel){for(const sh of S.excel.sheets){if(S.cycle&&sh.cycle!==S.cycle)continue;const rs=S.excel.rows.filter(r=>r.sheet===sh.name&&r.file===sh.file);const cursos=[...new Set(rs.map(r=>r.curs))];
+      for(const c of cursos){const g={label:`${sh.title} · ${ORD(c)} curs`,items:[]};
+        for(const r of rs.filter(x=>x.curs===c)){const rep=S.reports.find(R=>R.excel&&R.excel.sheet===r.sheet&&R.excel.row===r.row&&(R.excel.file||null)===(r.file||null));if(rep)used.add(rep.file);g.items.push({x:r,rep})}groups.push(g)}}}
+  const rest=visibleReports().filter(r=>!used.has(r.file));if(rest.length)groups.push({label:S.excel?'Fora del full de revisió':'Programacions carregades',items:rest.map(rep=>({x:null,rep}))});
+  return groups}
+function renderCycle(){const ks=cycleList();
+  $('cycSeg').innerHTML=`<button type="button" data-c="" aria-pressed="${!S.cycle}">Tots</button>`+ks.map(k=>{const i=cycInfo(k);return`<button type="button" data-c="${esc(k)}" aria-pressed="${S.cycle===k}" title="${esc(i.name)}">${esc(i.label)}<small>${esc(k)}</small></button>`}).join('');
+  $('cycSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>setCycle(b.dataset.c));
+  const st=$('cycStatus');
+  if(!S.cycle){const n=S.reports.length;st.innerHTML=`<p><b>Tots els cicles</b> · ${n} ${n===1?'programació revisada':'programacions revisades'}. Tria un cicle per treballar-ne només els mòduls.</p>`;return}
+  const i=cycInfo(S.cycle),cu=S.curr[S.cycle];const xr=S.excel?S.excel.rows.filter(r=>sheetCycle(r.sheet)===S.cycle).length:0;const nr=visibleReports().length;
+  st.innerHTML=`<p><b>${esc(i.label)} · ${esc(i.name||S.cycle)}</b> <span class="muted">(${esc(i.level||'')} ${esc(S.cycle)})</span></p>
+   <div class="chips">${cu?`<span class="chip ok">Currículum ${esc(S.cycle)} · ${Object.values(cu.modules).filter(m=>m.ras.length).length} mòduls</span>`:`<span class="chip bad">Currículum ${esc(S.cycle)} no carregat</span>`}
+   ${S.excel?`<span class="chip ${xr?'ok':'bad'}">Full de revisió · ${xr} mòduls d'aquest cicle</span>`:'<span class="chip">Full de revisió no carregat</span>'}
+   <span class="chip ${nr?'ok':''}">${nr} ${nr===1?'programació revisada':'programacions revisades'}</span></div>
+   ${cu?'':`<p class="cyc-warn">Sense el currículum MP_${esc(S.cycle)}, les columnes <b>Noms, Codis, Hores, RA, Continguts i CA</b> només comproven la coherència interna del document: no es pot saber si coincideixen amb l'oficial. Carrega'l al pas 1.</p>`}`}
+function renderCrit(){const el=$('critBody');if(el.dataset.done)return;el.dataset.done='1';
+  el.innerHTML=`<p>Cada programació es contrasta amb quatre fonts. Cada comprovació dona un dels resultats següents:</p>
+  <div class="crit-legend"><span><i class="cell X">X</i> <b>Correcte</b>: cap error a la columna (pot tenir avisos)</span><span><i class="cell F">–</i> <b>Incorrecte</b>: hi ha com a mínim un error</span><span><i class="cell X w">X</i> <b>Correcte amb avisos</b>: recomanacions que no impedeixen la X</span><span><i class="cell N">·</i> <b>No aplicable</b>: no s'ha pogut comprovar</span></div>
+  <div class="refs">${Object.entries(REFS).map(([k,r])=>`<div class="ref"><span class="reftag r-${k}">${esc(r.t)}</span><p>${esc(r.d)}</p></div>`).join('')}</div>
+  <p class="muted">La columna <b>S · Programació correcta</b> és X només si <b>cap</b> de les columnes J–R ni l'estructura (S*) té errors. Les comparacions de text no tenen en compte majúscules, accents, apòstrofs ni puntuació.</p>
+  <div class="critgrid">${COLS.map(c=>critHTML(c)).join('')}</div>`}
+function critHTML(c,R){const cr=CRIT[c.k];const loaded=R?(R.meta.optatiu||(R.meta.currLoaded??!!S.curr[repCycle(R)])):true;
+  return`<section class="critcol"><header><span class="tag">${esc(c.xl)}</span><h4>${esc(c.full)}</h4></header>
+   <div class="reflist">Es contrasta amb: ${cr.refs.map(k=>`<span class="reftag r-${k}${k==='CUR'&&!loaded?' off':''}" title="${esc(REFS[k].d)}">${esc(REFS[k].t)}${k==='CUR'&&!loaded?' (no carregat)':''}</span>`).join(' ')}</div>
+   <ul>${cr.c.map(([q,rule,sev])=>`<li><span class="sv sv-${sev}" title="${esc(SEV_TXT[sev])}">${sev==='err'?'✗':sev==='warn'?'!':'✗/!'}</span><span><b>${esc(q)}.</b> ${esc(rule)}</span></li>`).join('')}</ul></section>`}
+function render(){
+  renderCycle();renderCrit();renderLoadLog();
+  $('currChips').innerHTML=Object.values(S.curr).map(c=>`<span class="chip ok${S.cycle===c.code?' cur':''}">${esc(c.code)} · ${Object.values(c.modules).filter(m=>m.ras.length).length} MP</span>`).join('')||'<span class="chip">cap carregat</span>';
+  $('currHint').textContent=S.cycle?`Per a ${cycLabel(S.cycle)} cal el document MP_${S.cycle}. Es guarden en aquest navegador: només cal carregar-los un cop.`:'MP_TM10, MP_TMA0, MP_TMB0. Es guarden en aquest navegador: només cal carregar-los un cop.';
+  $('progHint').textContent=S.cycle?`Programacions de ${cycLabel(S.cycle)}. Si un document no indica el cicle, s'assignarà a aquest.`:"Pots arrossegar-ne moltes alhora. Una versió nova d'un mòdul ja revisat substitueix l'anterior i en guarda l'historial.";
+  $('xlsChips').innerHTML=S.xfiles.length?S.xfiles.map(f=>`<span class="chip ok">${esc(f.name)} · ${f.excel.rows.length} mòduls <button type="button" class="chipx" data-xrm="${esc(f.name)}" title="Treure aquest full" aria-label="Treure ${esc(f.name)}">×</button></span>`).join(''):S.excel?`<span class="chip ok">${esc(S.excelName||'full')} · ${S.excel.rows.length} mòduls</span>`:'<span class="chip">no carregat</span>';
+  const nv=visibleReports().length;$('progChips').innerHTML=S.reports.length?`<span class="chip ok">${nv} revisades${S.cycle&&nv!==S.reports.length?` (de ${S.reports.length})`:''}</span>`:'<span class="chip">cap</span>';
+  $('stTitle').textContent=S.cycle?`Estat de la revisió · ${cycInfo(S.cycle).label}`:'Estat de la revisió · tots els cicles';
+  $('demoBanner').hidden=!S.demo;
+  const groups=rowsModel();const mx=$('matrix');
+  let h=`<thead><tr><th>Codi</th><th>Mòdul</th><th>Professor/a</th>${COLS.map(c=>`<th class="c" title="${esc(c.full)}">${esc(c.label)}<span class="xl">${c.xl}</span></th>`).join('')}<th class="c" title="Programació correcta">Correcta<span class="xl">S</span></th><th>Incidències</th></tr></thead><tbody>`;
+  if(!groups.length)h+=`<tr><td colspan="${COLS.length+5}" class="empty">${S.cycle&&S.reports.length?`Encara no hi ha cap programació de ${esc(cycLabel(S.cycle))}. Carrega-les al pas 3 o tria un altre cicle.`:'Carrega el full de revisió o les programacions per començar.'}</td></tr>`;
+  for(const g of groups){h+=`<tr class="grp"><td colspan="${COLS.length+5}"><span class="grp-t">${esc(g.label)}</span></td></tr>`;
+    for(const it of g.items){const R=it.rep,x=it.x;const key=R?R.file:'';
+      const code=x?x.code:(R.meta.codeNum??'?');const name=x?x.name:(R.meta.titleName||R.file);const prof=x?x.prof:(R.meta.author||'');
+      h+=`<tr class="mod${R&&S.sel===R.file?' sel':''}" ${R?`data-f="${esc(key)}" tabindex="0"`:''}><td class="code">${esc(code)}</td><td class="name">${esc(name)}${R?`<small>${esc(R.file)}</small>`:''}</td><td>${esc(prof)}</td>`;
+      if(R){for(const c of COLS){const s=colState(R,c.k);h+=`<td class="c"><span class="cell ${s}${colWarn(R,c.k)?' w':''}" title="${esc(c.full)}">${s==='X'?'X':s==='F'?'–':'·'}</span></td>`}
+        const s=sState(R);h+=`<td class="c"><span class="cell ${s}">${s==='X'?'X':'–'}</span></td><td class="cnt"><span class="e">${R.errors} err.</span> · <span class="w">${R.warns} av.</span>${(R.history||[]).length?`<span class="rv" title="Revisió ${R.history.length+1}">R${R.history.length+1}</span>`:''}</td>`}
+      else h+=`<td colspan="${COLS.length+2}" class="pend">Sense programació carregada</td>`;h+='</tr>'}}
+  mx.innerHTML=h+'</tbody>';
+  mx.querySelectorAll('tr.mod[data-f]').forEach(tr=>{const go=()=>{S.sel=tr.dataset.f;render();$('detail').scrollIntoView({behavior:'smooth',block:'start'})};tr.addEventListener('click',go);tr.addEventListener('keydown',e=>{if(e.key==='Enter')go()})});
+  renderDetail()}
+function renderDetail(){const V=visibleReports();const R=V.find(r=>r.file===S.sel)||V[0];const d=$('detail');
+  if(!R){d.innerHTML='';return}S.sel=R.file;const m=R.meta,H=R.hours||{rows:[]};
+  const bad=(a,b)=>a!=null&&b!=null&&!near(a,b);
+  const hrows=H.rows.map(r=>`<tr><td>RA${r.ra}</td><td>${fmt(r.resum)}</td><td class="${bad(r.units,r.resum)?'bad':''}">${fmt(r.units)}</td><td class="${bad(r.acts,r.resum)?'bad':''}">${fmt(r.acts)}</td><td>${r.setm!=null?`${r.setm} × ${fmt(r.hset)}`:'—'}</td><td class="${bad(r.wh,r.resum)?'bad':''}">${fmt(r.wh)}</td><td>${r.pctH!=null?fmt(r.pctH*100)+' %':'—'}</td><td class="${r.wQM!=null&&r.wTab!=null&&!near(r.wQM,r.wTab,.0005)?'bad':''}">${r.wQM!=null?fmt(r.wQM*100)+' %':'—'}</td><td>${r.wTab!=null?fmt(r.wTab*100)+' %':'—'}</td></tr>`).join('');
+  d.innerHTML=`<div class="card"><div class="dhead"><div><h2>${esc(m.codeNum!=null?'MP '+m.codeNum+' · ':'')}${esc(m.titleName||R.file)}</h2>
+    <div class="facts"><span>Fitxer <b class="mono">${esc(R.file)}</b></span><span>Cicle <b>${esc(cycLabel(repCycle(R)))}</b>${m.assumedCycle?' <i>(assignat pel filtre: el document no l\'indica)</i>':''}</span><span>Currículum <b>${(m.currLoaded??!!S.curr[repCycle(R)])?'contrastat':'no carregat'}</b></span><span>Durada <b>${fmt(m.total)} h</b> (${fmt(m.centre)} centre · ${fmt(m.empresa||0)} empresa)</span><span>Revisió <b>${(R.history||[]).length+1}</b> · ${dt(R.at)}</span><span>Curs <b>${m.course?ORD(m.course):R.excel&&R.excel.curs?ORD(R.excel.curs)+' (segons el full de revisió)':'?'}</b></span>${m.author?`<span>Elaboració <b>${esc(m.author)}</b></span>`:''}${R.excel?`<span>Full <b>${esc(R.excel.sheet)} fila ${R.excel.row}</b></span>`:''}</div></div>
+    <div class="acts"><label class="btn primary" style="background:var(--accent);border-color:var(--accent);color:var(--panel)">Substituir per la versió corregida<input type="file" id="inRep" accept=".docx"></label><button type="button" id="rpOne" class="primary">Informe per al professor/a</button><button type="button" id="cpObs">Copiar correccions (text)</button><button type="button" id="cpRow">Copiar J–S</button><button type="button" id="cpRev">Copiar dates U–X</button></div></div>${histHTML(R)}</div>
+  <div class="card hours"><h3>Quadre d'hores i pesos</h3><table class="ht"><thead><tr><th>RA</th><th>Taula resum</th><th>Suma NF/UT</th><th>Suma activitats</th><th>Setmanes × h</th><th>Hores calendari</th><th>% hores</th><th>Pes fórmula QM</th><th>Pes taules qualif.</th></tr></thead><tbody>${hrows||'<tr><td colspan="9" class="muted">Sense RA llegits</td></tr>'}</tbody>
+  <tfoot><tr><td>Total</td><td class="${bad(H.raTot,H.centre)?'bad':''}">${fmt(H.raTot)}</td><td colspan="7" class="muted" style="text-align:left">Hores al centre: ${fmt(H.centre)} · setmanes del curs: ${fmt(H.W)}</td></tr></tfoot></table></div>
+  ${fixCard(R)}
+  <h3 style="margin-top:4px">Resultat per columna del full de revisió</h3>
+  <div class="cols">${COLS.map(c=>{const l=[...R.checks[c.k]].sort((a,b)=>'err warn info ok'.indexOf(a.sev)-'err warn info ok'.indexOf(b.sev));const s=colState(R,c.k);
+    return`<section class="colcard"><header><span class="cell ${s}${colWarn(R,c.k)?' w':''}">${s==='X'?'X':s==='F'?'–':'·'}</span><h3>${esc(c.full)}</h3><span class="xl">${c.xl}</span></header><ul>${l.map(x=>`<li class="${x.sev}"><span class="i">${{err:'✗',warn:'!',ok:'✓',info:'i'}[x.sev]}</span><span>${esc(x.msg)}${x.on?`<small class="on">${esc(x.on)}</small>`:''}</span></li>`).join('')||'<li class="info"><span class="i">i</span><span>Sense comprovacions.</span></li>'}</ul><details class="how"><summary>Com es decideix</summary>${critHTML(c,R)}</details></section>`}).join('')}</div>`;
+  d.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{S.onlyErr=b.dataset.f==='err';renderDetail()});
+  d.querySelectorAll('button.find').forEach(b=>b.onclick=()=>copy(b.dataset.c,'Text copiat: enganxa\'l al cercador del Word (Ctrl+F)'));
+  $('inRep').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)onReplace(f,R)};
+  $('cpRev').onclick=()=>copy(revDates(R).slice(0,4).join('\t'),'Dates copiades: enganxa-les a la columna U del mòdul');
+  $('cpRow').onclick=()=>copy(rowVals(R).join('\t'),'Fila J–S copiada: enganxa-la a la columna J del mòdul');
+  $('cpObs').onclick=()=>copy(reportText([R],rpOpts()),'Correccions copiades (text per enganxar al correu)');
+  $('rpOne').onclick=()=>openReport('mod:'+R.file)}
+const revDates=R=>[...(R.history||[]).map(h=>dt(h.at)),dt(R.at)];
+function histHTML(R){const h=R.history||[];if(!h.length)return'';const prev=h[h.length-1];const now=obsKey(R);
+  const fixed=prev.msgs.filter(x=>!now.includes(x)),neu=now.filter(x=>!prev.msgs.includes(x)),still=now.length-neu.length;
+  const li=a=>a.length?a.map(x=>`<li>${esc(x)}</li>`).join(''):'<li class="muted">Cap</li>';
+  return`<h3 style="margin-top:16px">Canvis respecte a la revisió ${h.length} (${dt(prev.at)})</h3>
+  <p class="muted" style="margin:4px 0 0">Errors: ${prev.errors} → ${R.errors} · Avisos: ${prev.warns} → ${R.warns} · Incidències que continuen: ${still}</p>
+  <div class="diff"><div class="fx"><b>Resoltes (${fixed.length})</b><ul>${li(fixed)}</ul></div><div class="nw"><b>Noves (${neu.length})</b><ul>${li(neu)}</ul></div></div>
+  <div class="histwrap"><table class="hist"><thead><tr><th>Revisió</th><th>Data</th><th>Fitxer</th><th>Errors</th><th>Avisos</th></tr></thead><tbody>${[...h,{at:R.at,file:R.file,errors:R.errors,warns:R.warns}].map((x,i)=>`<tr><td>${i+1}a</td><td>${dt(x.at)}</td><td class="mono">${esc(x.file)}</td><td>${x.errors}</td><td>${x.warns}</td></tr>`).join('')}</tbody></table></div>`}
+function fixCard(R){const all=issues(R),errs=all.filter(x=>x.sev==='err');const l=S.onlyErr?errs:all;
+  const old=all.length&&all.every(x=>x.on===undefined)?`<p class="msg" style="background:var(--warn-soft);color:var(--warn);margin:0 0 10px">Aquesta revisió es va fer amb una versió anterior de l'aplicació i no indica on és cada error. Torna a carregar el .docx (botó «Substituir per la versió corregida») per veure'n la ubicació.</p>`:'';
+  if(!all.length)return`<div class="card"><h3>Correccions</h3><p class="muted" style="margin:6px 0 0">No hi ha res a corregir.</p></div>`;
+  return`<div class="card"><div class="fxbar"><h3>Correccions en l'ordre del document</h3><div class="seg" role="group" aria-label="Filtre"><button type="button" data-f="all" aria-pressed="${!S.onlyErr}">Tot (${all.length})</button><button type="button" data-f="err" aria-pressed="${!!S.onlyErr}">Només errors (${errs.length})</button></div></div>
+  ${old}<ol class="fx">${l.map((x,k)=>`<li class="${x.sev}"><span class="n">${k+1}</span><div class="b"><div class="top"><span class="tag">${x.col.xl} · ${esc(x.col.label)}</span>${x.on?`<span class="where">On: <b>${esc(x.on)}</b></span>`:''}</div>
+    <p class="what">${esc(x.msg)}</p>${x.fix?`<p class="todo"><b>Què cal fer:</b> ${esc(x.fix)}</p>`:''}${(x.cercas||[]).length?`<div class="finds">${x.cercas.slice(0,8).map(c=>`<button type="button" class="find" data-c="${esc(cutS(c))}" title="Copia el text per cercar-lo al Word amb Ctrl+F">Cerca: <span>«${esc(cutS(c))}»</span></button>`).join('')}</div>`:''}</div></li>`).join('')}</ol></div>`}
+function rowVals(R){return[...COLS.filter(c=>c.k!=='est').map(c=>xlVal(colState(R,c.k))),xlVal(sState(R))]}
+function tableTSV(){const hd=['Full','Fila','Codi','Mòdul','Professor/a','Curs','Fitxer',...COLS.filter(c=>c.k!=='est').map(c=>`${c.xl} ${c.full}`),'S Programació correcta','U 1a revisió','V 2a revisió','W 3a revisió','X 4a revisió','Errors','Avisos','Observacions'];const out=[hd];
+  for(const g of rowsModel())for(const it of g.items){const R=it.rep,x=it.x;if(!R){out.push([x.sheet,x.row,x.code,x.name,x.prof,x.curs?ORD(x.curs):'','SENSE PROGRAMACIÓ']);continue}
+    out.push([x?x.sheet:'',x?x.row:'',x?x.code:(R.meta.codeNum??''),x?x.name:(R.meta.titleName||''),x?x.prof:(R.meta.author||''),cursOf(R)?ORD(cursOf(R)):'',R.file,...rowVals(R),...[0,1,2,3].map(i=>revDates(R)[i]||''),R.errors,R.warns,observacions(R).map(x=>x.replace(/\n\s*/g,' · ')).join(' | ')])}
+  return out}
+$('btnCopyAll').addEventListener('click',()=>copy(tableTSV().map(r=>r.map(v=>String(v??'').replace(/[\t\n]/g,' ')).join('\t')).join('\n'),'Taula copiada: enganxa-la en un full d\'Excel'));
+/* ---- desar fitxers: runtime d'Artifact si n'hi ha; si no, descàrrega normal del navegador ---- */
+let DL=null;(async()=>{try{DL=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(e){DL=null}})();
+async function saveFile(filename,data,mime){
+  if(DL){try{await DL.save({filename,data});toast('Fitxer desat');return}catch(e){if(e&&e.code==='declined')return}}
+  try{const url=URL.createObjectURL(new Blob([data],{type:mime}));const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);toast('Fitxer descarregat')}catch(e){toast("No s'ha pogut desar el fitxer")}}
+const safeName=s=>String(s).replace(/[\\/:*?"<>|]+/g,'-').replace(/\s+/g,' ').trim();
+$('btnExport').hidden=false;
+$('btnExport').addEventListener('click',()=>{
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(tableTSV()),'Resum');
+  const det=[['Cicle','Curs','Professor/a','Fitxer','Codi','Mòdul','Núm.','Apartat del document','Columna','Gravetat','Problema','On','Cerca al Word','Què cal fer','Contrastat amb']];
+  for(const R of visibleReports())issues(R).forEach((x,k)=>det.push([cycLabel(repCycle(R)),cursOf(R)?ORD(cursOf(R)):'',profOf(R),R.file,R.meta.codeNum??'',R.meta.titleName||'',k+1,sectionOf(x),`${x.col.xl} ${x.col.full}`,x.sev==='err'?'Obligatori (error)':'Recomanat (avís)',x.msg,x.on,(x.cercas||[]).map(c=>cutS(c)).join(' / '),x.fix,CRIT[x.col.k].refs.map(r=>REFS[r].t).join(' / ')]));
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(det),'Detall');
+  const crit=[['Columna','Comprovació','Criteri','Gravetat','Es contrasta amb']];for(const c of COLS)for(const[q,rule,sev]of CRIT[c.k].c)crit.push([`${c.xl} ${c.full}`,q,rule,SEV_TXT[sev],CRIT[c.k].refs.map(r=>REFS[r].t).join(' / ')]);
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(crit),'Criteris');
+  const buf=XLSX.write(wb,{type:'array',bookType:'xlsx'});const d=new Date();
+  saveFile(safeName(`Informe revisió programacions ${S.cycle?cycInfo(S.cycle).label+' ':''}${d.toISOString().slice(0,10)}.xlsx`),buf,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')});
+
+/* ================= escriure l'estat al full de revisió original =================
+   Edita directament l'XML del .xlsx (no el regenera): conserva formats, colors, amplades i la resta de fulls.
+   J–R: X correcte · - incorrecte · S: programació correcta · U–X: dates de revisió · Y: observacions.
+   No toca T (Programació aprovada) ni les observacions escrites a mà. */
+const OBS_TAG='Revisió automàtica';
+const colNum=c=>[...c].reduce((n,ch)=>n*26+ch.charCodeAt(0)-64,0);
+const xmlEsc=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');
+function setCell(xml,ref,val){
+  const row=+ref.match(/\d+/)[0],col=ref.match(/[A-Z]+/)[0];
+  const cell=s=>`<c r="${ref}"${s?` s="${s}"`:''}${val===''?'':` t="inlineStr"`}>${val===''?'':`<is><t xml:space="preserve">${xmlEsc(val)}</t></is>`}</c>`;
+  const re=new RegExp(`<c r="${ref}"(?=[\\s/>])([^>]*?)(?:/>|>[\\s\\S]*?</c>)`);const m=xml.match(re);
+  if(m){const st=(m[1].match(/\ss="(\d+)"/)||[])[1];return xml.replace(re,()=>cell(st))}
+  const rre=new RegExp(`(<row r="${row}"[^>]*?)(/>|>([\\s\\S]*?)</row>)`);const rm=xml.match(rre);
+  if(!rm)return xml;
+  if(rm[2]==='/>')return xml.replace(rre,()=>`${rm[1]}>${cell()}</row>`);
+  const inner=rm[3];const cells=[...inner.matchAll(/<c r="([A-Z]+)\d+"/g)];const after=cells.find(c=>colNum(c[1])>colNum(col));
+  const pos=after?after.index:inner.length;const ni=inner.slice(0,pos)+cell()+inner.slice(pos);
+  return xml.replace(rre,()=>`${rm[1]}>${ni}</row>`)}
+async function fillExcel(){
+  if(!S.excel){toast('Primer carrega el full de revisió (.xlsx)');return}
+  if(!S.xfiles.length){showErr("Torna a carregar els fulls de revisió (.xlsx): per escriure-hi l'estat cal el fitxer original.");return}
+  const done=[];let skip=0;
+  for(const F of S.xfiles){const r=await fillOne(F);if(r){done.push(`${F.name}: ${r.n} mòduls`);skip+=r.skipObs}}
+  if(!done.length){toast("Cap programació carregada correspon a una fila dels fulls de revisió");return}
+  toast(`Actualitzat · ${done.join(' · ')}${skip?` (${skip} observacions escrites a mà no s'han tocat)`:''}`)}
+async function fillOne(F){const own=x=>(x.file||null)===F.name;
+  const bin=atob(F.raw);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+  const zip=await JSZip.loadAsync(u);const wbx=await zip.file('xl/workbook.xml').async('string');const rels=await zip.file('xl/_rels/workbook.xml.rels').async('string');
+  const old=XLSX.read(u,{type:'array'});
+  const path={};for(const m of wbx.matchAll(/<sheet\b[^>]*?name="([^"]+)"[^>]*?r:id="([^"]+)"/g)){const t=(rels.match(new RegExp(`Id="${m[2]}"[^>]*?Target="([^"]+)"|Target="([^"]+)"[^>]*?Id="${m[2]}"`))||[]);
+    const tg=(t[1]||t[2]||'').replace(/^\/?xl\//,'').replace(/^\//,'');const nm=m[1].replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'");path[nm]='xl/'+tg}
+  const bySheet={};let n=0,skipObs=0;const today=dt(Date.now());
+  for(const R of S.reports){if(!R.excel||!own(R.excel)||!path[R.excel.sheet])continue;(bySheet[R.excel.sheet]=bySheet[R.excel.sheet]||[]).push(R)}
+  for(const x of F.excel.rows)if(path[x.sheet]&&x.curs&&!bySheet[x.sheet])bySheet[x.sheet]=[];
+  for(const [sh,list] of Object.entries(bySheet)){let xml=await zip.file(path[sh]).async('string');const ws=old.Sheets[sh]||{};
+    /* columna I «Curs»: el curs del grup del full (1r, 2n, 3r…), només si la cel·la és buida */
+    for(const x of F.excel.rows.filter(x=>x.sheet===sh&&x.curs)){const ci=ws['I'+x.row];if(!ci||ci.v==null||ci.v==='')xml=setCell(xml,'I'+x.row,ORD(x.curs))}
+    for(const R of list){const r=R.excel.row;const v=rowVals(R);
+      ['J','K','L','M','N','O','P','Q','R','S'].forEach((c,i)=>{xml=setCell(xml,c+r,v[i]??'')});
+      const ds=revDates(R).filter((d,i,A)=>d!==A[i-1]).slice(-4);['U','V','W','X'].forEach((c,i)=>{const cur=ws[c+r];if(ds[i])xml=setCell(xml,c+r,ds[i]);else if(cur&&cur.v!=null&&cur.v!==''){}});
+      const cur=ws['Y'+r];const curTxt=cur&&cur.v!=null?String(cur.v):'';
+      if(curTxt&&!curTxt.startsWith(OBS_TAG)){skipObs++}
+      else{const obs=observacions(R).map(x=>x.split('\n')[0]);let t=`${OBS_TAG} ${today} · ${R.file}\n`+(obs.length?`${R.errors} errors, ${R.warns} avisos:\n`+obs.join('\n'):'Sense errors.');if(t.length>32000)t=t.slice(0,31990)+'…';xml=setCell(xml,'Y'+r,t)}
+      n++}
+    zip.file(path[sh],xml)}
+  if(!n)return null;
+  const out=await zip.generateAsync({type:'uint8array',compression:'DEFLATE',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  await saveFile(F.name,out,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  return{n,skipObs}}
+$('btnFillXl').addEventListener('click',()=>fillExcel().catch(e=>showErr("No s'ha pogut actualitzar el full de revisió: "+e.message)));
+
+/* ================= informe per al professorat ================= */
+const profOf=R=>norm((R.excel&&R.excel.prof)||R.meta.author||'')||'Sense professor/a assignat';
+function rpOpts(){let o={};try{o=JSON.parse(localStorage.getItem(LSRP)||'{}')||{}}catch(e){}return{avisos:o.avisos!==false,reviewer:o.reviewer||'',due:o.due||''}}
+function saveRpOpts(o){try{localStorage.setItem(LSRP,JSON.stringify(o))}catch(e){}}
+const fdate=s=>{if(!s)return'';const p=s.split('-');return p.length===3?`${p[2]}/${p[1]}/${p[0]}`:s};
+const sectionOf=x=>{const s=(x.on||'').split(' › ')[0].trim();return s||'Altres'};
+const onRest=(x,s)=>{const o=x.on||'';return o===s?'':o.startsWith(s+' › ')?o.slice(s.length+3):o};
+const modTitle=R=>`${R.meta.codeNum!=null?'MP '+R.meta.codeNum+' · ':''}${R.meta.titleName||(R.excel&&R.excel.name)||R.file}`;
+function rpGroups(R,avisos){const l=issues(R).filter(x=>x.sev==='err'||(avisos&&x.sev==='warn'));const gs=[];
+  for(const x of l){const s=sectionOf(x);let g=gs.find(y=>y.s===s);if(!g){g={s,items:[]};gs.push(g)}g.items.push(x)}
+  const all=issues(R);return{gs,n:l.length,ne:all.filter(x=>x.sev==='err').length,nw:all.filter(x=>x.sev==='warn').length}}
+function rpHist(R){const h=R.history||[];if(!h.length)return null;const prev=h[h.length-1];const now=obsKey(R);
+  return{at:prev.at,fixed:prev.msgs.filter(x=>!now.includes(x)).length,still:now.filter(x=>prev.msgs.includes(x)).length,neu:now.filter(x=>!prev.msgs.includes(x)).length}}
+function rpList(sel){const V=visibleReports();const byCode=(a,b)=>(a.meta.codeNum??1e9)-(b.meta.codeNum??1e9);
+  if(sel.startsWith('mod:'))return V.filter(r=>r.file===sel.slice(4));
+  if(sel.startsWith('prof:'))return V.filter(r=>profOf(r)===sel.slice(5)).sort(byCode);
+  return[...V].sort((a,b)=>profOf(a).localeCompare(profOf(b))||byCode(a,b))}
+/* Colors fixos (paper): l'informe s'imprimeix i s'enganxa al correu amb estils en línia */
+const PC={ink:'#1B1A26',mut:'#615E72',line:'#DAD7E4',acc:'#6759A2',accS:'#ECE9F6',err:'#B8322A',errS:'#F8E3E1',warn:'#8A5A10',warnS:'#F7EDD9',ok:'#1C7A4C',okS:'#E2F2E9',p2:'#F7F6FA'};
+function reportHTML(list,o){const logo=document.querySelector('.brandbar .logo');const F="font-family:'Public Sans','Segoe UI',Arial,sans-serif;color:"+PC.ink;
+  const th=`style="text-align:left;padding:5px 8px;border:1px solid ${PC.line};background:${PC.p2};font-weight:600;font-size:12px;color:${PC.mut};vertical-align:top;width:150px"`;
+  const td=`style="padding:5px 8px;border:1px solid ${PC.line};font-size:13px;vertical-align:top"`;
+  const mark=s=>s==='X'?`<span style="display:inline-block;min-width:22px;padding:1px 4px;border-radius:3px;background:${PC.okS};color:${PC.ok};font-weight:700">X</span>`:s==='F'?`<span style="display:inline-block;min-width:22px;padding:1px 4px;border-radius:3px;background:${PC.errS};color:${PC.err};font-weight:700">–</span>`:`<span style="color:#9AA8B2">·</span>`;
+  return list.map((R,ix)=>{const g=rpGroups(R,o.avisos);const st=sState(R);const rev=(R.history||[]).length+1;const hi=rpHist(R);const cyc=repCycle(R);const ci=cyc?cycInfo(cyc):null;
+    const loaded=R.meta.currLoaded??!!S.curr[cyc];let n=0;
+    const colsUsed=[...new Set(g.gs.flatMap(x=>x.items.map(i=>i.col.k)))];
+    return`<section class="rp-mod" style="${F};${ix?'margin-top:40px;':''}">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:3px solid ${PC.acc};padding-bottom:8px;margin-bottom:12px">
+    <div><div style="font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:${PC.acc};font-weight:600">Revisió de programacions · Curs 2026-27</div>
+    <h1 style="margin:2px 0 0;font-size:22px;line-height:1.15">Correccions de la programació</h1></div>
+    ${logo?`<img src="${logo.src}" alt="" style="height:44px;width:auto">`:''}</div>
+  <table style="border-collapse:collapse;width:100%;margin-bottom:12px">
+    <tr><th ${th}>Mòdul</th><td ${td}><b>${esc(modTitle(R))}</b></td></tr>
+    <tr><th ${th}>Cicle</th><td ${td}>${ci?esc(`${ci.label} · ${ci.name||cyc} (${ci.level||''} ${cyc})`):'—'}${R.excel&&R.excel.curs?` · ${ORD(R.excel.curs)} curs`:''}</td></tr>
+    <tr><th ${th}>Professor/a</th><td ${td}>${esc(profOf(R))}</td></tr>
+    <tr><th ${th}>Document revisat</th><td style="font-family:Menlo,Consolas,monospace;font-size:12px;padding:5px 8px;border:1px solid ${PC.line};vertical-align:top;word-break:break-all">${esc(R.file)}</td></tr>
+    <tr><th ${th}>Revisió</th><td ${td}>${rev}a revisió · ${dt(R.at)}${o.reviewer?` · revisat per ${esc(o.reviewer)}`:''}</td></tr>
+    ${o.due?`<tr><th ${th}>Lliurar abans de</th><td ${td}><b style="color:${PC.err}">${esc(fdate(o.due))}</b></td></tr>`:''}
+  </table>
+  <div style="padding:10px 12px;border-radius:6px;margin-bottom:12px;background:${st==='X'?PC.okS:PC.errS};color:${st==='X'?PC.ok:PC.err};font-size:15px">
+    <b>${st==='X'?'La programació és correcta.':'Cal corregir la programació.'}</b>
+    <span style="color:${PC.ink}"> ${g.ne} ${g.ne===1?'canvi obligatori':'canvis obligatoris'} · ${g.nw} ${g.nw===1?'recomanació':'recomanacions'}${!o.avisos&&g.nw?' (no incloses en aquest informe)':''}.</span></div>
+  <table style="border-collapse:collapse;width:100%;margin-bottom:6px;font-size:12px;text-align:center">
+    <tr>${COLS.map(c=>`<th style="padding:4px;border:1px solid ${PC.line};background:${PC.p2};font-weight:600;color:${PC.mut}" title="${esc(c.full)}">${esc(c.xl)}<br>${esc(c.label)}</th>`).join('')}<th style="padding:4px;border:1px solid ${PC.line};background:${PC.p2};font-weight:700">S<br>Correcta</th></tr>
+    <tr>${COLS.map(c=>`<td style="padding:4px;border:1px solid ${PC.line}">${mark(colState(R,c.k))}</td>`).join('')}<td style="padding:4px;border:1px solid ${PC.line}">${mark(st)}</td></tr></table>
+  <p style="margin:0 0 12px;font-size:11.5px;color:${PC.mut}">X = correcte · – = cal corregir · · = no s'ha pogut comprovar.${R.meta.optatiu?' Mòdul optatiu: el defineix el centre, per això es comprova només la coherència interna.':loaded?'':` <b style="color:${PC.warn}">Aquesta revisió s'ha fet sense el currículum oficial carregat: noms, RA, CA i continguts només s'han comprovat internament.</b>`}</p>
+  ${hi?`<div style="padding:8px 12px;border:1px solid ${PC.line};border-radius:6px;margin-bottom:12px;font-size:13px"><b>Respecte a la revisió anterior (${dt(hi.at)}):</b> <span style="color:${PC.ok}">${hi.fixed} resoltes</span> · ${hi.still} pendents · <span style="color:${PC.err}">${hi.neu} noves</span>.</div>`:''}
+  ${g.n?`<div style="padding:10px 14px;border-left:4px solid ${PC.acc};background:${PC.accS};margin-bottom:16px;font-size:13px;line-height:1.5">
+    <b>Com fer les correccions</b>
+    <ol style="margin:4px 0 0;padding-left:20px">
+      <li>Obre el document Word de la programació. Els punts segueixen <b>l'ordre del document</b>, agrupats per apartat.</li>
+      <li>Per trobar cada lloc, copia el text de <b>«Cerca al Word»</b> i enganxa'l al cercador (Ctrl+F, o Cmd+F al Mac).</li>
+      <li><b style="color:${PC.err}">Obligatori</b>: s'ha de corregir perquè la programació sigui correcta. <b style="color:${PC.warn}">Recomanat</b>: millora la programació, però no la invalida.</li>
+      <li>Quan el text oficial apareix entre «cometes», copia'l tal qual: es compara amb el currículum.</li>
+      <li>Marca ☐ cada punt quan l'hagis fet. En acabar, desa el document amb el mateix nom i torna'l a enviar${o.due?` abans del <b>${esc(fdate(o.due))}</b>`:''}.</li>
+    </ol></div>`:`<p style="font-size:14px">No hi ha cap canvi a fer. Gràcies!</p>`}
+  ${g.gs.map(gr=>`<h2 style="font-size:15px;margin:18px 0 6px;padding:4px 8px;background:${PC.p2};border-left:4px solid ${PC.acc};text-transform:uppercase;letter-spacing:.04em">Apartat: ${esc(gr.s)}</h2>
+    ${gr.items.map(x=>{n++;const e=x.sev==='err';const rest=onRest(x,gr.s);
+      return`<div style="display:flex;gap:10px;padding:8px 0;border-bottom:1px solid ${PC.line};break-inside:avoid;page-break-inside:avoid">
+      <div style="font-size:18px;line-height:1;min-width:20px">☐</div>
+      <div style="flex:1;min-width:0;font-size:13px;line-height:1.45">
+        <div><b style="font-family:Menlo,Consolas,monospace">${n}.</b> <span style="display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:3px;background:${e?PC.errS:PC.warnS};color:${e?PC.err:PC.warn}">${e?'OBLIGATORI':'RECOMANAT'}</span> <b>${esc(x.msg)}</b></div>
+        ${rest?`<div><span style="color:${PC.mut}">On:</span> ${esc(rest)}</div>`:''}
+        ${x.fix?`<div><span style="color:${PC.acc};font-weight:600">Què cal fer:</span> ${esc(x.fix)}</div>`:''}
+        ${(x.cercas||[]).length?`<div><span style="color:${PC.mut}">Cerca al Word:</span> ${x.cercas.slice(0,4).map(c=>`<span style="font-family:Menlo,Consolas,monospace;font-size:12px;background:${PC.p2};padding:0 4px;border-radius:3px">${esc(cutS(c))}</span>`).join(' / ')}</div>`:''}
+        <div style="font-size:11.5px;color:${PC.mut}">Criteri: ${esc(x.col.xl)} · ${esc(x.col.full)} — contrastat amb ${esc(CRIT[x.col.k].refs.map(r=>REFS[r].t.toLowerCase()).join(' / '))}</div>
+      </div></div>`}).join('')}`).join('')}
+  ${colsUsed.length?`<h2 style="font-size:13px;margin:22px 0 4px;color:${PC.mut};text-transform:uppercase;letter-spacing:.05em">Annex · Criteris aplicats a les columnes amb incidències</h2>
+    ${COLS.filter(c=>colsUsed.includes(c.k)).map(c=>`<div style="font-size:11.5px;margin:6px 0;break-inside:avoid"><b>${esc(c.xl)} · ${esc(c.full)}</b> <span style="color:${PC.mut}">(es contrasta amb ${esc(CRIT[c.k].refs.map(r=>REFS[r].t.toLowerCase()).join(' / '))})</span>
+      <ul style="margin:2px 0 0;padding-left:18px;color:${PC.ink}">${CRIT[c.k].c.map(([q,rule])=>`<li><b>${esc(q)}.</b> ${esc(rule)}</li>`).join('')}</ul></div>`).join('')}`:''}
+</section>`}).join('')}
+function reportText(list,o){return list.map(R=>{const g=rpGroups(R,o.avisos);const st=sState(R);const cyc=repCycle(R);const ci=cyc?cycInfo(cyc):null;let n=0;const hi=rpHist(R);
+  const L=[`CORRECCIONS DE LA PROGRAMACIÓ`,`Mòdul: ${modTitle(R)}`,`Cicle: ${ci?`${ci.label} · ${ci.name||cyc}`:'—'}${cursOf(R)?` · ${ORD(cursOf(R))} curs`:''}`,`Professor/a: ${profOf(R)}`,`Document revisat: ${R.file}`,`Revisió: ${(R.history||[]).length+1}a · ${dt(R.at)}${o.reviewer?` · revisat per ${o.reviewer}`:''}`];
+  if(o.due)L.push(`Lliurar abans de: ${fdate(o.due)}`);
+  L.push('',`RESULTAT: ${st==='X'?'La programació és correcta.':'Cal corregir la programació.'} ${g.ne} obligatoris · ${g.nw} recomanats.`);
+  L.push('Per columna: '+COLS.map(c=>`${c.label} ${({X:'✓',F:'✗',N:'·'})[colState(R,c.k)]}`).join(' · '));
+  if(hi)L.push(`Respecte a la revisió anterior (${dt(hi.at)}): ${hi.fixed} resoltes · ${hi.still} pendents · ${hi.neu} noves.`);
+  if(g.n)L.push('','COM FER LES CORRECCIONS: segueix els punts en l\'ordre del document. Copia el text de «Cerca al Word» al cercador (Ctrl+F). OBLIGATORI = cal corregir-ho; RECOMANAT = millora. Quan hi ha text oficial entre «cometes», copia\'l tal qual.');
+  for(const gr of g.gs){L.push('',`== APARTAT: ${gr.s.toUpperCase()} ==`);
+    for(const x of gr.items){n++;const rest=onRest(x,gr.s);L.push('',`[ ] ${n}. ${x.sev==='err'?'OBLIGATORI':'RECOMANAT'} — ${x.msg}`);
+      if(rest)L.push(`    On: ${rest}`);if(x.fix)L.push(`    Què cal fer: ${x.fix}`);
+      if((x.cercas||[]).length)L.push(`    Cerca al Word: ${x.cercas.slice(0,4).map(c=>`«${cutS(c)}»`).join(' / ')}`);
+      L.push(`    Criteri: ${x.col.xl} ${x.col.full} (${CRIT[x.col.k].refs.map(r=>REFS[r].t.toLowerCase()).join(' / ')})`)}}
+  return L.join('\n')}).join('\n\n'+'─'.repeat(40)+'\n\n')}
+function openReport(sel){const V=visibleReports();if(!V.length){toast('No hi ha cap programació revisada en aquest cicle');return}
+  const profs=new Map();for(const r of V){const p=profOf(r);profs.set(p,(profs.get(p)||0)+1)}
+  const opts=[];if(sel&&sel.startsWith('mod:')){const R=V.find(r=>r.file===sel.slice(4));if(R)opts.push([sel,`Només aquest mòdul: ${modTitle(R)}`])}
+  [...profs].sort((a,b)=>a[0].localeCompare(b[0])).forEach(([p,k])=>opts.push(['prof:'+p,`${p} (${k} ${k===1?'mòdul':'mòduls'})`]));
+  opts.push(['all',`Tothom: ${V.length} mòduls, un full per mòdul`]);
+  const s=$('rpSel');s.innerHTML=opts.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('');s.value=sel&&opts.some(x=>x[0]===sel)?sel:opts[0][0];
+  const o=rpOpts();$('rpWarn').checked=o.avisos;$('rpRev').value=o.reviewer;$('rpDue').value=o.due;
+  $('report').hidden=false;document.body.classList.add('rp-open');window.scrollTo(0,0);drawReport();$('rpSel').focus()}
+function curRpOpts(){const o={avisos:$('rpWarn').checked,reviewer:$('rpRev').value.trim(),due:$('rpDue').value};saveRpOpts(o);return o}
+function drawReport(){$('rpDoc').innerHTML=reportHTML(rpList($('rpSel').value),curRpOpts())}
+function closeReport(){$('report').hidden=true;document.body.classList.remove('rp-open')}
+function rpFileName(ext){const v=$('rpSel').value,l=rpList(v);const base=v.startsWith('mod:')&&l[0]?`Correccions ${modTitle(l[0]).replace(' · ',' ')} - ${profOf(l[0])}`:v.startsWith('prof:')?`Correccions ${v.slice(5)}`:'Correccions programacions';
+  return safeName(`${base}${S.cycle?' - '+cycInfo(S.cycle).label:''}.${ext}`)}
+['rpSel','rpWarn','rpRev','rpDue'].forEach(id=>$(id).addEventListener(id==='rpRev'?'input':'change',drawReport));
+$('rpClose').onclick=closeReport;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('report').hidden)closeReport()});
+$('rpPrint').onclick=()=>window.print();
+$('rpCopy').onclick=async()=>{const l=rpList($('rpSel').value),o=curRpOpts();const html=`<div>${reportHTML(l,o)}</div>`,text=reportText(l,o);
+  try{if(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write){await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([text],{type:'text/plain'})})]);toast('Copiat amb format: enganxa-ho al correu');return}}catch(e){}
+  copy(text,'Copiat com a text: enganxa-ho al correu')};
+$('rpDl').onclick=()=>{const l=rpList($('rpSel').value),o=curRpOpts();
+  const doc=`<!doctype html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(rpFileName('html').replace(/\.html$/,''))}</title><style>body{margin:0;padding:24px 16px;background:#fff}main{max-width:820px;margin:0 auto}@media print{body{padding:0}.rp-mod+.rp-mod{break-before:page}}</style></head><body><main>${reportHTML(l,o)}</main></body></html>`;
+  saveFile(rpFileName('html'),new TextEncoder().encode(doc),'text/html')};
+$('btnRpAll').onclick=()=>{const V=visibleReports();openReport(V.length?'prof:'+profOf(V.find(r=>r.file===S.sel)||V[0]):'all')};
+
+/* ================= mostra inicial ================= */
+(function(){try{const st=JSON.parse(localStorage.getItem(LSR)||'null');const x=JSON.parse(localStorage.getItem(LSX)||'null');
+    if(x){try{const raw=localStorage.getItem(LSXR);let L=null;try{L=JSON.parse(raw)}catch(e){L=raw?[{name:x.name,raw}]:[]}
+      S.xfiles=(L||[]).map(f=>{try{const bin=atob(f.raw);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return{name:f.name,raw:f.raw,excel:parseExcel(XLSX.read(u,{type:'array'}))}}catch(e){return null}}).filter(Boolean)}catch(e){S.xfiles=[]}}
+    if(st&&st.length){S.reports=st;if(S.xfiles.length)mergeX();else if(x){S.excel=x.excel;S.excelName=x.name}S.sel=st[st.length-1].file;render();return}}catch(e){}
+  let seed=null;try{seed=JSON.parse($('seed').textContent)}catch(e){}
+  if(seed&&!S.reports.length){S.excel=seed.excel;S.excelName=seed.excelName;S.reports=seed.reports;S.demo=true;S.sel=seed.sel||null;
+    $('demoText').textContent=seed.note||'Mostra amb dades d\'exemple.'}
+  render()})();
+window.__rev={readDocx,parseCurriculum,parseExcel,analyze,S,render};
+</script>
+
+</body></html>
