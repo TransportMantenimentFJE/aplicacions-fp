@@ -1,0 +1,64 @@
+/* Web FP · estil comú: colors, tipografies, barra superior i portada.
+   Cada aplicació manté el seu propi full d'estils intern, però amb aquests mateixos valors. */
+@import url("tipografies/tipografies.css");
+
+:root{
+  --fp-bg:#f4f3f8; --fp-surface:#ffffff; --fp-sunk:#eae8f1; --fp-ink:#1b1a24; --fp-muted:#5f5c6e; --fp-line:#d6d3e2;
+  --fp-lila:#6759a2; --fp-action:#56499a; --fp-action-ink:#ffffff; --fp-soft:#ecebf7; --fp-gris:#9b9b9b;
+  --fp-f-display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --fp-f-body:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --fp-f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --fp-bg:#14131b; --fp-surface:#1d1b27; --fp-sunk:#272434; --fp-ink:#ebe9f2; --fp-muted:#a6a2b6; --fp-line:#353146;
+  --fp-lila:#7a6cc0; --fp-action:#a99ce6; --fp-action-ink:#15131d; --fp-soft:#25213d;}}
+:root[data-theme="dark"]{
+  --fp-bg:#14131b; --fp-surface:#1d1b27; --fp-sunk:#272434; --fp-ink:#ebe9f2; --fp-muted:#a6a2b6; --fp-line:#353146;
+  --fp-lila:#7a6cc0; --fp-action:#a99ce6; --fp-action-ink:#15131d; --fp-soft:#25213d;}
+
+/* ---------- Barra superior comuna ---------- */
+.fpbar{background:var(--fp-surface);border-bottom:3px solid var(--fp-lila);font-family:var(--fp-f-body);color:var(--fp-ink);
+  padding-top:env(safe-area-inset-top,0px)}
+.fpbar *{box-sizing:border-box}
+.fpbar-in{max-width:1240px;margin:0 auto;padding:8px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));
+  display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap}
+.fpbar-home{display:inline-flex;align-items:center;gap:12px;text-decoration:none;color:inherit}
+.fpbar-logo{background:#fff;border-radius:4px;padding:4px 8px;display:inline-flex;line-height:0;box-shadow:0 0 0 1px var(--fp-line)}
+.fpbar-logo img{height:32px;width:auto}
+.fpbar-name{font-family:var(--fp-f-display);font-weight:700;font-size:18px;letter-spacing:.04em;text-transform:uppercase;line-height:1}
+.fpbar-nav{display:flex;gap:4px;flex-wrap:wrap;flex:1;justify-content:flex-end;align-items:center}
+.fpbar-nav a,.fpbar-theme{font-family:var(--fp-f-body);font-size:14px;font-weight:600;color:var(--fp-muted);text-decoration:none;
+  padding:7px 10px;border-radius:6px;border:1px solid transparent;background:none;cursor:pointer;line-height:1.2}
+.fpbar-nav a:hover,.fpbar-theme:hover{color:var(--fp-ink);background:var(--fp-sunk)}
+.fpbar-nav a[aria-current="page"]{color:var(--fp-action);background:var(--fp-soft)}
+.fpbar-nav a:focus-visible,.fpbar-theme:focus-visible,.fpbar-home:focus-visible{outline:2px solid var(--fp-action);outline-offset:2px}
+.fpbar-theme{border-color:var(--fp-line);font-weight:500}
+@media (max-width:640px){
+  .fpbar-name{display:none}
+  .fpbar-in{padding-top:6px;padding-bottom:4px;row-gap:4px}
+  .fpbar-logo img{height:26px}
+  .fpbar-nav{order:3;justify-content:space-between;flex-basis:100%;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
+  .fpbar-nav::-webkit-scrollbar{display:none}
+  .fpbar-nav a{padding:6px 6px;font-size:13.5px}
+  .fpbar-theme{padding:4px 10px;font-size:13px}
+  .fpbar-nav a,.fpbar-theme{white-space:nowrap}
+  .fpbar-theme{margin-left:auto}
+}
+@media print{.fpbar{display:none!important}}
+
+/* ---------- Portada ---------- */
+body.fp-portada{margin:0;background:var(--fp-bg);color:var(--fp-ink);font-family:var(--fp-f-body);font-size:15px;line-height:1.45}
+.fp-main{max-width:1040px;margin:0 auto;padding:32px max(16px,env(safe-area-inset-left,0px)) 48px}
+.fp-main h1{font-family:var(--fp-f-display);font-weight:700;font-size:34px;letter-spacing:.02em;text-transform:uppercase;margin:0 0 6px;line-height:1.05}
+.fp-intro{color:var(--fp-muted);margin:0 0 28px;max-width:62ch}
+.fp-apps{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;list-style:none;margin:0;padding:0}
+.fp-apps>li{display:flex}
+.fp-app{display:flex;flex-direction:column;gap:8px;flex:1;background:var(--fp-surface);border:1px solid var(--fp-line);border-top:4px solid var(--fp-lila);
+  border-radius:8px;padding:18px 20px;text-decoration:none;color:inherit;transition:border-color .15s,transform .15s}
+.fp-app:hover{border-color:var(--fp-action);transform:translateY(-1px)}
+.fp-app:focus-visible{outline:2px solid var(--fp-action);outline-offset:3px}
+.fp-app h2{font-family:var(--fp-f-display);font-weight:700;font-size:24px;letter-spacing:.02em;text-transform:uppercase;margin:0;line-height:1.05}
+.fp-app p{margin:0;color:var(--fp-muted);font-size:14px}
+.fp-app .fp-go{margin-top:auto;padding-top:8px;font-weight:600;color:var(--fp-action);font-size:14px}
+.fp-peu{margin-top:32px;color:var(--fp-muted);font-size:13px;border-top:1px solid var(--fp-line);padding-top:12px}
+@media (prefers-reduced-motion:reduce){.fp-app{transition:none}.fp-app:hover{transform:none}}
