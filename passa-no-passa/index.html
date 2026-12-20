@@ -1,0 +1,1573 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Passa no passa · Promoció i titulació</title>
+<link rel="stylesheet" href="../compartit/estil.css">
+<script src="../compartit/barra.js"></script>
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#6759a2">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="../compartit/icones/icona-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="../compartit/icones/icona-180.png">
+<meta name="apple-mobile-web-app-title" content="Aplicacions FP">
+<script src="../compartit/lib/xlsx.full.min.js"></script>
+<style>
+/* Calculadora Passa no passa · disseny comú de la web FP (lila corporatiu, Barlow Condensed / Public Sans / JetBrains Mono, mode clar i fosc) */
+:root{
+  --bg:#f4f3f8; --surface:#ffffff; --sunk:#eae8f1; --ink:#1b1a24; --muted:#5f5c6e; --faint:#8b879a; --line:#d6d3e2; --line2:#e7e5ef;
+  --action:#56499a; --action-ink:#ffffff; --lila:#6759a2; --soft:#ecebf7;
+  --ok:#1d7a4b; --ok-bg:#e3f2ea; --ok-line:#a9d6bd; --warn:#9a5a00; --warn-bg:#fdf0d6; --warn-line:#efc983;
+  --bad:#b42318; --bad-bg:#fbe5e2; --miss-bg:#fdf8e3;
+  --t1:#2f5f9e; --t1-bg:#e4ecf7; --t2:#6759a2; --t2-bg:#ecebf7; --t3:#1d7a4b; --t3-bg:#e3f2ea;
+  --f-display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --f-body:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  --r:6px; color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#14131b; --surface:#1d1b27; --sunk:#272434; --ink:#ebe9f2; --muted:#a6a2b6; --faint:#7d798f; --line:#353146; --line2:#2b2839;
+  --action:#a99ce6; --action-ink:#15131d; --lila:#7a6cc0; --soft:#25213d;
+  --ok:#4cc38a; --ok-bg:#16301f; --ok-line:#2c5a3f; --warn:#f0b34a; --warn-bg:#352812; --warn-line:#6b5020;
+  --bad:#ff7b6e; --bad-bg:#3a1d1a; --miss-bg:#2e2914;
+  --t1:#8fb4ea; --t1-bg:#1c2a40; --t2:#b9aef0; --t2-bg:#2a2547; --t3:#4cc38a; --t3-bg:#16301f;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#14131b; --surface:#1d1b27; --sunk:#272434; --ink:#ebe9f2; --muted:#a6a2b6; --faint:#7d798f; --line:#353146; --line2:#2b2839;
+  --action:#a99ce6; --action-ink:#15131d; --lila:#7a6cc0; --soft:#25213d;
+  --ok:#4cc38a; --ok-bg:#16301f; --ok-line:#2c5a3f; --warn:#f0b34a; --warn-bg:#352812; --warn-line:#6b5020;
+  --bad:#ff7b6e; --bad-bg:#3a1d1a; --miss-bg:#2e2914;
+  --t1:#8fb4ea; --t1-bg:#1c2a40; --t2:#b9aef0; --t2-bg:#2a2547; --t3:#4cc38a; --t3-bg:#16301f;
+  color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--f-body);font-size:14px;line-height:1.45;background:var(--bg);color:var(--ink)}
+.wrap{max-width:1080px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right,0px)) 32px max(16px,env(safe-area-inset-left,0px))}
+.top-bar{display:flex;align-items:center;gap:10px;margin-bottom:6px;flex-wrap:wrap}
+h1{font-family:var(--f-display);font-size:30px;font-weight:700;letter-spacing:.02em;text-transform:uppercase;line-height:1.05;flex:1}
+h1 span{color:var(--lila)}
+.sub{font-size:.8rem;color:var(--muted);margin-bottom:20px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:20px;margin-bottom:16px}
+.card h2{font-family:var(--f-display);font-size:1.3rem;font-weight:600;letter-spacing:.01em;margin-bottom:4px}
+.card-sub{font-size:.85rem;color:var(--muted);margin-bottom:14px}
+.btn{font:inherit;padding:7px 14px;border:1px solid var(--line);border-radius:var(--r);cursor:pointer;font-size:.88rem;font-weight:600;background:var(--surface);color:var(--ink);transition:border-color .15s,background .15s}
+.btn:hover{border-color:var(--action)}
+.btn:focus-visible,.mode-btn:focus-visible,.view-btn:focus-visible,.filter-btn:focus-visible,.det-btn:focus-visible,.drop-zone:focus-visible{outline:2px solid var(--action);outline-offset:2px}
+.btn-primary,.btn-pdf{background:var(--action);border-color:var(--action);color:var(--action-ink)}
+.btn-primary:hover,.btn-pdf:hover{opacity:.9}
+.btn-secondary{background:var(--surface);color:var(--ink)}
+.btn-reset{background:var(--surface);color:var(--action);border-color:var(--action)}
+.btn-reset:hover{background:var(--soft)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:disabled:hover{border-color:var(--line)}
+.btn-primary:disabled:hover{border-color:var(--action)}
+.btn-row{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;align-items:center}
+.error-box{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:var(--r);padding:10px 14px;font-size:.85rem;color:var(--warn);margin-top:10px;white-space:pre-wrap;display:none}
+.ok-box{background:var(--ok-bg);border:1px solid var(--ok-line);border-radius:var(--r);padding:10px 14px;font-size:.85rem;color:var(--ok);margin-top:10px;display:none}
+
+/* Zones per deixar anar fitxers */
+.drop-zone{border:2px dashed var(--line);border-radius:8px;padding:26px 20px;text-align:center;cursor:pointer;transition:border-color .2s,background .2s;background:var(--bg)}
+.drop-zone:hover,.drop-zone.drag-over{border-color:var(--action);background:var(--soft)}
+.dz-icon{display:none}
+.dz-title{font-size:.95rem;font-weight:600;margin-bottom:2px}
+.dz-sub{font-size:.8rem;color:var(--muted)}
+input[type=file]{display:none}
+.file-list{margin-top:12px}
+.file-item{display:flex;align-items:center;gap:8px;padding:5px 10px;background:var(--sunk);border-radius:var(--r);margin-bottom:3px;font-size:.83rem}
+.fi-name{flex:1;word-break:break-all}
+.fi-status{font-size:.75rem;font-weight:600;white-space:nowrap}
+.fi-ok{color:var(--ok)}.fi-err{color:var(--bad)}.fi-pend{color:var(--muted)}
+.spinner{display:inline-block;width:13px;height:13px;border:2px solid var(--line);border-top-color:var(--action);border-radius:50%;animation:spin .6s linear infinite;vertical-align:middle;margin-right:3px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Vista prèvia de la taula de programació */
+.prog-preview{margin-top:14px;font-size:.83rem;max-height:240px;overflow-y:auto;border:1px solid var(--line);border-radius:var(--r)}
+.prog-preview-row{display:flex;gap:8px;padding:4px 10px;border-bottom:1px solid var(--line2);align-items:baseline}
+.prog-preview-row.is-mod{background:var(--sunk);font-weight:600;border-bottom:1px solid var(--line)}
+.prog-preview-row.is-rae{padding-left:24px;background:var(--miss-bg)}
+.prog-preview-row.is-ra{padding-left:24px}
+.pp-curs{width:34px;font-size:.72rem;font-weight:700;flex-shrink:0}
+.pp-nom{flex:1}
+.pp-ras{font-size:.74rem;color:var(--muted)}
+.tag-1r,.tag-2n,.tag-3r,.tag-rae{display:inline-block;padding:1px 6px;border-radius:4px;font-size:.7rem;font-weight:700;font-family:var(--f-mono)}
+.tag-1r{background:var(--t1-bg);color:var(--t1)}
+.tag-2n{background:var(--t2-bg);color:var(--t2)}
+.tag-3r{background:var(--t3-bg);color:var(--t3)}
+.tag-rae{background:var(--warn-bg);color:var(--warn)}
+
+/* Resultats: barra de càlcul */
+.mode-bar{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin-bottom:12px;flex-wrap:wrap}
+.mode-label{font-size:.82rem;font-weight:600;color:var(--muted)}
+.mode-toggle,.view-bar{display:flex;background:var(--sunk);border-radius:var(--r);padding:3px;gap:2px;flex-wrap:wrap}
+.view-bar{margin-bottom:14px;width:fit-content}
+.mode-btn,.view-btn{font:inherit;padding:6px 14px;border:none;border-radius:5px;cursor:pointer;font-size:.85rem;font-weight:600;background:transparent;color:var(--muted);transition:background .2s,color .2s;white-space:nowrap}
+.mode-btn:hover,.view-btn:hover{color:var(--ink)}
+.mode-btn.active,.view-btn.active{background:var(--action);color:var(--action-ink)}
+.mode-desc{font-size:.78rem;color:var(--muted);flex:1;min-width:160px}
+
+/* Targetes de resum */
+.summary-cards{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.s-card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 18px;flex:1;min-width:110px}
+.s-card .n{font-family:var(--f-display);font-size:2.1rem;font-weight:700;line-height:1}
+.s-card .l{font-size:.78rem;color:var(--muted);margin-top:4px}
+.s-card.green{border-top:3px solid var(--ok)}.s-card.green .n{color:var(--ok)}
+.s-card.red{border-top:3px solid var(--bad)}.s-card.red .n{color:var(--bad)}
+.s-card.blue{border-top:3px solid var(--lila)}.s-card.blue .n{color:var(--action)}
+.result-actions{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;align-items:center}
+
+/* Taula d'alumnes */
+.student-table{background:var(--surface);border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:16px}
+.tbl-hdr{display:flex;padding:8px 14px;background:var(--sunk);border-bottom:1px solid var(--line);font-size:.75rem;font-weight:700;color:var(--muted);gap:10px;text-transform:uppercase;letter-spacing:.04em}
+.stu-row{display:flex;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line2);cursor:pointer;transition:background .1s;gap:10px}
+.stu-row:hover{background:var(--bg)}
+.stu-arr{font-size:.75rem;color:var(--faint);width:16px;text-align:center;font-family:var(--f-mono)}
+.stu-nom{flex:1;font-size:.9rem;font-weight:500}
+.stu-mods{min-width:80px;text-align:right;font-size:.82rem;color:var(--muted);font-family:var(--f-mono)}
+.stu-pct{font-size:.82rem;font-weight:700;min-width:46px;font-family:var(--f-mono)}
+.pct-ok{color:var(--ok)}.pct-ko{color:var(--bad)}.pct-na{color:var(--faint)}
+.badge{display:inline-block;padding:2px 9px;border-radius:12px;font-size:.74rem;font-weight:700;letter-spacing:.01em}
+.badge.ok,.badge.aprov{background:var(--ok-bg);color:var(--ok)}
+.badge.ko,.badge.susp{background:var(--bad-bg);color:var(--bad)}
+.badge.pend,.badge.na{background:var(--sunk);color:var(--muted)}
+.badge.pendent{background:var(--ok-bg);color:var(--ok);border:1px solid var(--ok-line)}
+.falten-lbl{font-size:.74rem;font-weight:600;color:var(--warn);margin-left:5px;white-space:nowrap}
+.badge-sim{outline:2px solid var(--warn);outline-offset:1px;cursor:pointer}
+.badge[onclick]{cursor:pointer}
+.sim-indicator{font-size:.7rem;color:var(--warn);margin-left:6px;font-weight:700;vertical-align:middle;text-transform:uppercase;letter-spacing:.04em}
+.sim-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--warn);margin-right:4px;vertical-align:middle}
+.bar-wrap{display:flex;align-items:center;gap:6px;min-width:100px}
+.bar-bg{flex:1;height:6px;background:var(--sunk);border-radius:3px}
+.bar-fill{height:100%;border-radius:3px;transition:width .3s}
+.c-ok{background:var(--ok)}.c-warn{background:var(--warn)}.c-bad{background:var(--bad)}
+
+/* Detall de cada alumne */
+.detail-panel{display:none;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 16px 14px 28px}
+.detail-actions{display:flex;gap:6px;margin-bottom:10px;align-items:center;flex-wrap:wrap}
+.det-lbl{font-size:.8rem;color:var(--muted);font-weight:600}
+.det-btn{font:inherit;padding:3px 10px;border:1px solid var(--line);border-radius:5px;background:var(--surface);color:var(--ink);cursor:pointer;font-size:.8rem}
+.det-btn:hover{border-color:var(--action)}
+.det-btn.warn{color:var(--warn);border-color:var(--warn-line);margin-left:8px}
+.det-info{font-size:.76rem;color:var(--muted);margin-left:auto;font-style:italic}
+.det-hint{font-size:.76rem;color:var(--muted);padding:2px 0 6px;font-style:italic}
+.det-hint.sim{color:var(--warn)}
+.detail-panel table{width:100%;font-size:.82rem;border-collapse:collapse}
+.detail-panel th{background:var(--sunk);padding:5px 10px;text-align:left;font-size:.74rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.detail-panel td{padding:5px 10px;border-bottom:1px solid var(--line2)}
+.mod-nom{font-weight:600}
+.mod-nom.miss{font-style:italic;color:var(--muted)}
+.td-h{font-size:.78rem;color:var(--muted);font-family:var(--f-mono)}
+.td-pes{font-size:.74rem;color:var(--faint);font-family:var(--f-mono)}
+.td-nota{font-size:.8rem;color:var(--muted);font-family:var(--f-mono)}
+.ra-td{padding-left:24px!important;color:var(--muted);font-size:.78rem}
+.nota-ok{color:var(--ok);font-weight:700;font-family:var(--f-mono)}.nota-ko{color:var(--bad);font-weight:700;font-family:var(--f-mono)}.nota-na{color:var(--faint);font-style:italic}
+.mod-exc-row>td{opacity:.38;background:var(--sunk)}
+.mod-exc-row>td:first-child{text-decoration:line-through}
+.mod-miss-row>td{background:var(--miss-bg)}
+.chk-col{width:28px;text-align:center}
+.mod-chk{cursor:pointer;width:14px;height:14px;accent-color:var(--action)}
+.match-warn{font-size:.7rem;font-weight:700;color:var(--warn);margin-left:6px;border:1px solid var(--warn-line);border-radius:3px;padding:0 4px}
+.rae-hdr>td{background:var(--warn-bg);padding:5px 14px 4px;border-top:2px solid var(--warn)}
+.rae-hdr b{font-size:.8rem;color:var(--warn)}
+.rae-hdr i{font-size:.72rem;color:var(--muted);margin-left:8px}
+.rae-row>td{background:var(--miss-bg)}
+.rae-nom{padding-left:24px!important;font-size:.78rem;color:var(--warn)}
+
+/* Estadístiques de classe */
+.stats-panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:16px}
+.stats-filter{display:flex;gap:6px;padding:10px 14px;background:var(--sunk);border-bottom:1px solid var(--line);flex-wrap:wrap;align-items:center}
+.stats-filter-label{font-size:.8rem;font-weight:600;color:var(--muted)}
+.filter-btn{font:inherit;padding:3px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);color:var(--ink);cursor:pointer;font-size:.82rem;font-weight:600;transition:all .15s}
+.filter-btn.active{background:var(--action);color:var(--action-ink);border-color:var(--action)}
+.stat-mod-row{display:flex;align-items:center;padding:8px 14px;border-bottom:1px solid var(--line2);gap:10px;cursor:pointer;transition:background .1s}
+.stat-mod-row:hover{background:var(--bg)}
+.stat-mod-codi{font-size:.75rem;font-weight:700;color:var(--muted);width:44px;flex-shrink:0;font-family:var(--f-mono)}
+.stat-mod-nom{flex:1;font-size:.85rem;font-weight:600}
+.stat-ra-row,.stat-rae-row{display:flex;align-items:center;padding:5px 14px 5px 58px;border-bottom:1px solid var(--line2);gap:10px;background:var(--bg)}
+.stat-rae-row{background:var(--miss-bg)}
+.stat-rae-row .stat-ra-codi,.stat-rae-row .stat-ra-nom{color:var(--warn)}
+.stat-ra-nom{flex:1;font-size:.78rem;color:var(--muted)}
+.stat-ra-codi{font-size:.72rem;font-weight:600;color:var(--faint);width:34px;flex-shrink:0;font-family:var(--f-mono)}
+.stat-pes{width:30px;font-size:.72rem;color:var(--faint);font-family:var(--f-mono)}
+.stat-pct-col{width:80px;text-align:right;font-size:.82rem;font-weight:700;font-family:var(--f-mono)}
+.stat-avg-col{width:70px;text-align:right;font-size:.82rem;font-weight:600;font-family:var(--f-mono)}
+.stat-n-col{width:50px;text-align:right;font-size:.75rem;color:var(--faint);font-family:var(--f-mono)}
+.stat-bar-wrap{width:100px;flex-shrink:0}
+.stat-bar-bg{height:6px;background:var(--sunk);border-radius:3px;overflow:hidden}
+.stat-bar-fill{height:100%;border-radius:3px}
+.st-ok{color:var(--ok)}.st-warn{color:var(--warn)}.st-bad{color:var(--bad)}.st-na{color:var(--faint)}
+.bg-ok{background:var(--ok)}.bg-warn{background:var(--warn)}.bg-bad{background:var(--bad)}.bg-na{background:var(--faint)}
+.stat-hdr{display:flex;padding:6px 14px;font-size:.72rem;font-weight:700;color:var(--muted);gap:10px;border-bottom:1px solid var(--line);background:var(--sunk);text-transform:uppercase;letter-spacing:.04em}
+.stat-hdr-ra{padding-left:58px}
+.stat-detail{display:none}
+
+/* Llegenda */
+.llegenda{display:none;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 18px;margin-bottom:12px;font-size:.8rem}
+.llegenda-t{font-weight:700;margin-bottom:10px}
+.llegenda-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px 20px}
+.llegenda-g .nota{color:var(--muted)}
+.llegenda .badge,.llegenda .match-warn,.llegenda [class^="tag-"]{margin-right:6px}
+
+/* Peu */
+.footer{margin-top:20px;font-size:.76rem;color:var(--faint);text-align:center;padding-bottom:10px}
+.print-info{display:none;font-size:9pt;color:#555;margin-bottom:8px;font-style:italic}
+
+@media (max-width:560px){h1{font-size:24px}}
+/* Mòbil (pas 4): la fila de cada alumne en dues línies i el detall sense columnes tallades */
+@media (max-width:560px){
+  .wrap{padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
+  .card{padding:14px}
+  .tbl-hdr{display:none}
+  .stu-row{flex-wrap:wrap;row-gap:6px;padding:10px 12px}
+  .stu-nom{flex:1 1 calc(100% - 30px)}
+  .stu-row>span:nth-child(3){flex:1 1 auto;min-width:0!important;margin-left:26px}
+  .stu-mods{min-width:0}
+  .stu-row>span:last-child{flex:1 1 100%;min-width:0!important;text-align:left!important;margin-left:26px}
+  .detail-panel{padding:8px 6px 12px}
+  .detail-panel th,.detail-panel td{padding:5px 4px}
+  .detail-panel th{font-size:.68rem;letter-spacing:0}
+  .detail-panel .badge{padding-left:6px;padding-right:6px}
+  .det-info{margin-left:0;flex-basis:100%}
+  .stat-bar-wrap{width:56px}
+  .stat-n-col{width:28px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* Impressió (sempre en colors clars) */
+@media print{
+  :root,:root[data-theme="dark"]{--bg:#fff;--surface:#fff;--sunk:#f2f2f2;--ink:#000;--muted:#555;--faint:#888;--line:#ccc;--line2:#eee;--miss-bg:#fffbe6;color-scheme:light}
+  body{background:#fff;font-size:10pt}
+  .wrap{padding:0;max-width:100%}
+  .no-print{display:none!important}
+  #step0,#step1{display:none!important}
+  #results{display:block!important}
+  .mode-bar{display:none}
+  .view-bar{display:none}
+  #view-stats{display:none!important}
+  .summary-cards{page-break-inside:avoid}
+  .s-card{border:1px solid #ccc;border-radius:4px}
+  .student-table{border:1px solid #ccc}
+  .stu-row{page-break-inside:avoid;border-bottom:1px solid #eee}
+  .detail-panel{display:block!important;page-break-inside:avoid}
+  .detail-actions,.det-btn{display:none!important}
+  .detail-panel table{font-size:8pt}
+  .bar-bg,.bar-fill{display:none}
+  .badge.ok,.badge.ko,.badge.aprov,.badge.susp{background:transparent;border:1px solid currentColor}
+  .print-info{display:block!important}
+  .chk-col{display:none}
+}
+</style>
+</head>
+<body>
+<div id="fp-barra" data-app="passa-no-passa" data-arrel="../"></div>
+<div class="wrap">
+
+<div class="top-bar">
+  <h1>Passa no passa <span>· Promoció i titulació</span></h1>
+  <button class="btn btn-reset no-print" id="btn-reset" onclick="resetTot()" style="display:none">Nova consulta</button>
+</div>
+<p class="sub">Regles: RA &lt; 5 → mòdul suspès · 4,x no puja a 5 · *N, NP, Pen = 1 · C-x = x · Apte = 10 · No Apte = 1 · RAE exclòs de promoció</p>
+
+<!-- STEP 0: Taula de programació -->
+<div class="card" id="step0">
+  <h2>1. Taula de programació</h2>
+  <p class="card-sub">Carrega el fitxer Excel de la taula de programació del cicle. Detecta automàticament els mòduls, RA, pesos i curs assignat.</p>
+  <div class="drop-zone" id="dz-prog"
+       onclick="document.getElementById('fi-prog').click()"
+       ondragover="onDragOverProg(event)" ondragleave="onDragLeaveProg(event)" ondrop="onDropProg(event)">
+    <div class="dz-title">Arrossega la taula de programació aquí</div>
+    <div class="dz-sub">Fitxer .xlsx · es detecta automàticament si és de 2 o 3 cursos</div>
+  </div>
+  <input type="file" id="fi-prog" accept=".xlsx,.xls" onchange="onProgFileSelect(event)">
+  <div id="prog-error" class="error-box"></div>
+  <div id="prog-ok" class="ok-box"></div>
+  <div id="prog-preview" class="prog-preview" style="display:none"></div>
+  <div class="btn-row">
+    <button class="btn btn-primary" id="btn-next0" onclick="goStep1()" disabled>Continuar</button>
+  </div>
+</div>
+
+<!-- STEP 1: Expedients alumnes -->
+<div class="card" id="step1" style="display:none">
+  <h2>2. Expedients dels alumnes (.xls)</h2>
+  <p class="card-sub" id="step1-sub"></p>
+  <div class="drop-zone" id="dz-exp"
+       onclick="document.getElementById('fi-exp').click()"
+       ondragover="onDragOverExp(event)" ondragleave="onDragLeaveExp(event)" ondrop="onDropExp(event)">
+    <div class="dz-title">Arrossega els fitxers .xls aquí</div>
+    <div class="dz-sub">Pots triar múltiples fitxers · un per alumne</div>
+  </div>
+  <input type="file" id="fi-exp" accept=".xls,.xlsx" multiple onchange="onExpFileSelect(event)">
+  <div class="file-list" id="exp-file-list"></div>
+  <div id="exp-error" class="error-box"></div>
+  <div class="btn-row">
+    <button class="btn btn-primary" id="btn-calc" onclick="calcular()" disabled>Llegir expedients</button>
+    <button class="btn btn-secondary" onclick="clearExpFiles()">Netejar</button>
+    <button class="btn btn-secondary" onclick="goStep0Back()">Tornar</button>
+  </div>
+</div>
+
+<!-- STEP 2: Resultats -->
+<div id="results" style="display:none">
+  <div class="mode-bar no-print">
+    <span class="mode-label">Càlcul:</span>
+    <div class="mode-toggle" id="mode-toggle"></div>
+    <span class="mode-desc" id="mode-desc"></span>
+  </div>
+  <p class="print-info" id="print-info"></p>
+  <div class="summary-cards" id="summary-cards"></div>
+  <div class="result-actions no-print">
+    <button class="btn btn-secondary" onclick="goStep1Back()">Tornar</button>
+    <button class="btn btn-pdf" onclick="exportPDF()">Descarregar PDF</button>
+    <button class="btn btn-secondary" onclick="toggleAllDetails(true)">Desplegar tots</button>
+    <button class="btn btn-secondary" onclick="toggleAllDetails(false)">Plegar tots</button>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap" class="no-print">
+    <div class="view-bar" style="margin-bottom:0">
+      <button class="view-btn active" id="vbtn-alumnes" onclick="setView('alumnes')">Alumnes</button>
+      <button class="view-btn" id="vbtn-stats" onclick="setView('stats')">Estadístiques de la classe</button>
+    </div>
+    <button class="btn btn-secondary" onclick="toggleLlegenda()">Llegenda</button>
+  </div>
+  <div id="llegenda-box" class="llegenda no-print">
+    <div class="llegenda-t">Llegenda</div>
+    <div class="llegenda-g">
+      <div><span class="badge ok">PASSA 2n</span>60% o més de les hores del curs aprovades</div>
+      <div><span class="badge ko">NO PASSA</span>Menys del 60% de les hores aprovades</div>
+      <div><span class="badge aprov">Aprovat</span>Totes les RA amb 5 o més (un 4,x mai puja a 5)</div>
+      <div><span class="badge susp">Suspès</span>Alguna RA per sota de 5</div>
+      <div><span class="badge na">No trobat</span>El mòdul no apareix a l'expedient (pot ser un error de lectura)</div>
+      <div><span class="badge pendent">Pendent</span>Mòdul d'un curs superior, encara no cursat</div>
+      <div><span class="badge pend">—</span>Sense nota (no avaluat)</div>
+      <div><span class="match-warn">no trobada</span>RA de la programació que no surt a l'expedient</div>
+      <div><span class="sim-dot"></span>Simulació activa en aquesta RA</div>
+      <div><span class="badge aprov badge-sim">Aprovat (sim.)</span>Estat simulat: clica per invertir-lo</div>
+      <div><span class="tag-1r">1r</span><span class="tag-2n">2n</span><span class="tag-3r">3r</span>Curs al qual pertany el mòdul</div>
+      <div><span class="tag-rae">RAE</span>Reconeixement d'aprenentatges a l'empresa</div>
+      <div class="nota"><b>Promoció:</b> hores dels mòduls aprovats / hores totals del curs (sense la RAE). Llindar: 60%</div>
+      <div class="nota"><b>Titulació:</b> tots els mòduls aprovats, RAE inclosa</div>
+      <div class="nota"><b>*N / NP / Pen</b> = 1 · <b>Apte</b> = 10 · <b>No apte</b> = 1 · <b>C-x</b> = x</div>
+    </div>
+  </div>
+  <div id="view-alumnes">
+    <div class="student-table" id="student-table"></div>
+  </div>
+  <div id="view-stats" style="display:none">
+    <div class="stats-panel" id="stats-panel"></div>
+  </div>
+</div>
+
+<div class="footer">calculadora_fp v2.0 · Taula de programació com a font d'estructura · SheetJS per lectura Excel</div>
+
+</div>
+<script>
+// ══ Estat global ═══════════════════════════════════════════════════
+var progData = null;        // {nomCicle, numCursos, moduls:[{codi,nom,hores1r,hores2n,hores3r,cursAssignat,ras:[{codi,nom,pes,isRAE,horesRAE}]}]}
+var selectedExpFiles = [];
+var rawExpedients = [];     // [{nom, modulsRaw:[{nom, ras:[{nom,nota}]}]}]
+var parsedData = [];        // [{nom, moduls:[{...progMod, isMissing, aprovat, ras:[{...progRA, nota, matched}]}]}]
+var mode = 'promo1';
+var viewMode = 'alumnes';
+var statsFilter = 'all';
+var excludedByStudent = {}; // {nomAlumne: {modCodi: true}}
+var raOverrides = {};       // {nomAlumne: {modCodi: {raCodi: bool}}}
+
+var STOP_WORDS = ['qualificació mitjana','escolarització','codi i nom del centre','total hores'];
+
+// ══ Reset ════════════════════════════════════════════════════════
+function resetTot() {
+  progData = null; selectedExpFiles = []; rawExpedients = []; parsedData = [];
+  excludedByStudent = {}; raOverrides = {};
+  document.getElementById('fi-prog').value = '';
+  document.getElementById('exp-file-list').innerHTML = '';
+  document.getElementById('btn-calc').disabled = true;
+  document.getElementById('btn-next0').disabled = true;
+  document.getElementById('prog-ok').style.display = 'none';
+  document.getElementById('prog-error').style.display = 'none';
+  document.getElementById('prog-preview').style.display = 'none';
+  document.getElementById('exp-error').style.display = 'none';
+  hide('step1'); hide('results');
+  show('step0');
+  document.getElementById('btn-reset').style.display = 'none';
+}
+
+// ══ Utilitats DOM ════════════════════════════════════════════════
+function show(id){document.getElementById(id).style.display='block';}
+function hide(id){document.getElementById(id).style.display='none';}
+function escHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function escAttr(s){return String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;');}
+function fmtN(n){if(n===null||n===undefined||isNaN(n))return'—';return(n%1===0)?String(n):n.toFixed(1);}
+
+// ══ Utilitats SheetJS ════════════════════════════════════════════
+function cellStr(ws,r,c){
+  var cell=ws[XLSX.utils.encode_cell({r:r,c:c})];
+  if(!cell||cell.v==null)return'';
+  return String(cell.v).trim();
+}
+function resolveCell(ws,r,c){
+  var v=cellStr(ws,r,c); if(v)return v;
+  var mg=ws['!merges']||[];
+  for(var i=0;i<mg.length;i++){var m=mg[i];if(r>=m.s.r&&r<=m.e.r&&c>=m.s.c&&c<=m.e.c)return cellStr(ws,m.s.r,m.s.c);}
+  return'';
+}
+function parseGrade(ws,r,c){
+  var cell=ws[XLSX.utils.encode_cell({r:r,c:c})];
+  if(!cell||cell.v==null)return NaN;
+  if(cell.t==='n')return cell.v;
+  var s=String(cell.v).trim();
+  if(!s)return NaN;
+  if(/^\*N$/i.test(s)||/^NP$/i.test(s)||/^Pen$/i.test(s))return 1;
+  if(/^apte$/i.test(s))return 10;
+  if(/^no\s*apte$/i.test(s))return 1;
+  var cm=s.match(/^[Cc]-?(\d+(?:[.,]\d+)?)$/);
+  if(cm)return parseFloat(cm[1].replace(',','.'));
+  return parseFloat(s.replace(',','.'));
+}
+function parseNum(ws,r,c){
+  var cell=ws[XLSX.utils.encode_cell({r:r,c:c})];
+  if(!cell||cell.v==null)return 0;
+  var n=parseFloat(String(cell.v).replace(',','.'));
+  return isNaN(n)?0:n;
+}
+
+// ══ Matching strings ═════════════════════════════════════════════
+function normStr(s){
+  return String(s||'').toLowerCase()
+    .replace(/[àáâã]/g,'a').replace(/[èéêë]/g,'e')
+    .replace(/[ìíîï]/g,'i').replace(/[òóôõö]/g,'o')
+    .replace(/[ùúûü]/g,'u').replace(/ç/g,'c').replace(/ñ/g,'n')
+    .replace(/[·\-–—]/g,' ').replace(/[^a-z0-9 ]/g,'').replace(/\s+/g,' ').trim();
+}
+function wordSim(a,b){
+  var wa=normStr(a).split(' ').filter(function(w){return w.length>3;});
+  var wb=normStr(b).split(' ').filter(function(w){return w.length>3;});
+  if(!wa.length||!wb.length)return 0;
+  var setB={};
+  wb.forEach(function(w){setB[w]=true;});
+  var common=wa.filter(function(w){return setB[w];}).length;
+  return common/Math.max(wa.length,wb.length);
+}
+
+// ══ Parsejat taula de programació ════════════════════════════════
+function parseProgTable(file){
+  return new Promise(function(resolve,reject){
+    if(typeof XLSX==='undefined'){reject(new Error('SheetJS no carregat.'));return;}
+    var reader=new FileReader();
+    reader.onload=function(e){
+      try{
+        var wb=XLSX.read(new Uint8Array(e.target.result),{type:'array',cellStyles:false});
+        // ── DETECCIÓ AUTOMÀTICA DEL FORMAT ───────────────────────────
+        // Dos formats coneguts:
+        //
+        // FORMAT ESTÀNDARD (AUTO, EMV):
+        //   Capçalera: A=mòdul, B=UF/RA, C=Nom, ..., F=H1r, G=H2n, H=pes (o H3r si 3 cursos)
+        //   Mòdul: A=MPxx, B=codi_ministerial, C=nom
+        //   RA:    A='',   B=RAx/RAE,          C=descripció
+        //   UF pare:  A=MPxx, B='',    C=nom
+        //   UF fill:  A=MPxx, B=UFx,   C=nom  (tractat com a RA)
+        //
+        // FORMAT TMA (3 cursos, columnes desplaçades):
+        //   Capçalera: A=mòdul, B=CODI, C=RA, D=Nom, E=H1r, F=H2n, G=H3r, H=HoresEmpresa, I=pes
+        //   Mòdul: A=MPxx, B=codi_ministerial, C='',  D=nom
+        //   RA:    A=MPxx, B='',               C=RAx, D=descripció
+
+        // 1) Selecció del full correcte: prioritzar fulls amb nom "Taula de Programació"
+        //    (alguns fitxers tenen "OLD" o altres fulls primer, cal triar el correcte)
+        function sheetHasH1r(wsC){
+          var rngC=XLSX.utils.decode_range(wsC['!ref']||'A1:A1');
+          for(var ri=0;ri<=Math.min(rngC.e.r,15);ri++){
+            for(var ci=3;ci<=8;ci++){
+              var t=resolveCell(wsC,ri,ci).toLowerCase().replace(/[\s.]/g,'');
+              if(t.indexOf('1r')>=0&&(t.indexOf('h')>=0||t.indexOf('lec')>=0))return true;
+            }
+          }
+          return false;
+        }
+        // Ordena: primer els fulls que contenen "programaci" al nom
+        var sheetOrder=wb.SheetNames.slice().sort(function(a,b){
+          var aP=/programaci/i.test(a)?0:1, bP=/programaci/i.test(b)?0:1;
+          return aP-bP;
+        });
+        var ws=null;
+        for(var si=0;si<sheetOrder.length;si++){
+          var wsC=wb.Sheets[sheetOrder[si]];
+          if(sheetHasH1r(wsC)){ws=wsC;break;}
+        }
+        if(!ws)ws=wb.Sheets[wb.SheetNames[0]];
+        var rng=XLSX.utils.decode_range(ws['!ref']||'A1:A1');
+        var maxRow=rng.e.r;
+
+        // 2) Detecció de la fila de capçalera i de iH1r (columna on hi ha "H 1r" / "H. Lec. 1r")
+        var headerRow=-1, iH1r=-1;
+        for(var r=0;r<=Math.min(maxRow,15)&&headerRow<0;r++){
+          for(var ci=3;ci<=8;ci++){
+            var t=resolveCell(ws,r,ci).toLowerCase().replace(/[\s.]/g,'');
+            if(t.indexOf('1r')>=0&&(t.indexOf('h')>=0||t.indexOf('lec')>=0)){
+              headerRow=r; iH1r=ci; break;
+            }
+          }
+        }
+        if(headerRow<0){
+          reject(new Error(
+            'No s\'ha trobat la capçalera de hores (H 1r / H. Lec. 1r).\n\n'+
+            'Comprova que el fitxer sigui una taula de programació vàlida.\n\n'+
+            'Nota: els fitxers de promocions anteriors al 2024 poden tenir un format diferent no compatible.'
+          ));
+          return;
+        }
+
+        // 3) Detecció del format (ESTÀNDARD vs TMA) i assignació de columnes
+        //    TMA: capçalera col B = "CODI" i col C = "RA"
+        var hdrB=resolveCell(ws,headerRow,1).toLowerCase().trim();
+        var hdrC=resolveCell(ws,headerRow,2).toLowerCase().trim();
+        var formatTMA=(hdrB.indexOf('codi')>=0&&hdrC.indexOf('ra')>=0);
+
+        // Índexos de columnes (0-based)
+        var iH2n=iH1r+1;
+        var numCursos=2, iH3r=-1, iHRae=-1, iPes=-1;
+        var iNom, iModCodi, iRACodi; // columnes de nom, codi ministerial, codi RA
+
+        if(formatTMA){
+          // TMA: E=H1r(4), F=H2n(5), G=H3r(6), H=HRae(7), I=pes(8)
+          // Nom a col D(3), codi ministerial a col B(1), codi RA a col C(2)
+          iH3r=iH1r+2; iHRae=iH1r+3; iPes=iH1r+4;
+          numCursos=3;
+          iNom=3; iModCodi=1; iRACodi=2;
+        } else {
+          // ESTÀNDARD: F=H1r(5), G=H2n(6), H=H3r o pes(7)
+          // Nom a col C(2), codi ministerial a col B(1), codi RA a col B(1)
+          iNom=2; iModCodi=1; iRACodi=1;
+          // Comprova si hi ha H 3r (cicle de 3 cursos)
+          var colH3r=resolveCell(ws,headerRow,iH2n+1).toLowerCase().replace(/[\s.]/g,'');
+          if(colH3r.indexOf('3r')>=0){
+            numCursos=3; iH3r=iH2n+1;
+            // Per cicles UF 3-cursos (MAT), no hi ha pes per UF; pel TMA ja gestiona dalt
+            // Busca pes explícitament a les columnes seguents
+            for(var pi=iH3r+1;pi<=iH3r+4;pi++){
+              var pV=resolveCell(ws,headerRow,pi).toLowerCase();
+              if(pV.indexOf('%')>=0||pV.indexOf('sobre')>=0||pV.indexOf('pes')>=0){iPes=pi;break;}
+            }
+          } else {
+            // 2 cursos: pes normalment a iH2n+1 (col H)
+            iPes=iH2n+1;
+            // Verifica que realment és pes (no "data" ni "avaluació")
+            var pesCheck=resolveCell(ws,headerRow,iPes).toLowerCase();
+            if(pesCheck.indexOf('data')>=0||pesCheck.indexOf('inici')>=0)iPes=-1;
+          }
+        }
+
+        // 4) Nom del cicle (files 1-8, qualsevol columna, busca CFGS/CFGM)
+        var nomCicle='';
+        for(var r=0;r<=Math.min(8,maxRow)&&!nomCicle;r++){
+          for(var ci=0;ci<=3&&!nomCicle;ci++){
+            var v=resolveCell(ws,r,ci);
+            if(/cfgs|cfgm/i.test(v)){nomCicle=v;break;}
+          }
+        }
+
+        // 5) Parseig de mòduls i RA/UFs
+        var moduls=[],curMod=null;
+        for(var r=headerRow+1;r<=maxRow;r++){
+          var colA=cellStr(ws,r,0).trim();
+          var colB=cellStr(ws,r,1).trim();
+          var colC=cellStr(ws,r,2).trim();
+          var colD=cellStr(ws,r,3).trim();
+
+          if(!colA&&!colB&&!colC&&!colD)continue;
+
+          var isMPxx=/^MP\d+$/i.test(colA);
+
+          var isModRow=false, isRARow=false, isUFRow=false;
+          var nomMod='', codiMod='', codiRA='', nomRA='';
+
+          if(formatTMA){
+            // TMA: mòdul = A=MPxx, B=codi, C='', D=nom
+            //      RA    = A=MPxx, B='',   C=RAx, D=descripció
+            isModRow=isMPxx&&colB&&!colC&&colD&&!/^(RA\d+|RAE)$/i.test(colC);
+            isRARow=isMPxx&&!colB&&/^(RA\d+|RAE)$/i.test(colC)&&colD;
+            if(isModRow){codiMod=colB;nomMod=colD;}
+            if(isRARow){codiRA=colC;nomRA=colD;}
+          } else {
+            // ESTÀNDARD:
+            // Mòdul RA-based: A=MPxx, B=codi_ministerial (no UF, no buit), C=nom
+            var isModRA=isMPxx&&colB&&!/^(UF\d+|RA\d+|RAE)$/i.test(colB)&&colC;
+            // Mòdul UF-pare:  A=MPxx, B='', C=nom
+            var isModUFpare=isMPxx&&!colB&&colC;
+            // UF-fill:        A=MPxx, B=UFx, C=nom
+            isUFRow=isMPxx&&/^UF\d+$/i.test(colB)&&colC;
+            // RA:             A='',   B=RAx/RAE, C=descripció
+            isRARow=!colA&&/^(RA\d+|RAE)$/i.test(colB)&&colC;
+
+            isModRow=!!(isModRA||isModUFpare);
+            if(isModRA){codiMod=colB;nomMod=colC;}
+            else if(isModUFpare){codiMod='';nomMod=colC;}
+            if(isRARow){codiRA=colB;nomRA=colC;}
+            if(isUFRow){codiRA=colB;nomRA=colC;}
+          }
+
+          // Para si trobem una línia de "totals" o final de taula
+          if(colC&&/hores tot|total/i.test(colC))break;
+
+          if(isModRow){
+            var h1=parseNum(ws,r,iH1r);
+            var h2=parseNum(ws,r,iH2n);
+            var h3=(numCursos===3&&iH3r>=0)?parseNum(ws,r,iH3r):0;
+            var cursI=h1>0?'1r':(h2>0?'2n':(h3>0?'3r':'?'));
+            curMod={
+              codi:codiMod,
+              codiMPxx:colA,
+              nom:nomMod,
+              hores1r:h1,hores2n:h2,hores3r:h3,
+              cursAssignat:cursI,
+              ras:[],
+              tipusUF:!codiMod&&!isUFRow  // UF-pare: codi buit
+            };
+            moduls.push(curMod);
+          } else if((isRARow||isUFRow)&&curMod){
+            var pes=iPes>=0?parseNum(ws,r,iPes):0;
+            var isRae=/^RAE$/i.test(codiRA);
+            var hRae=(isRae&&iHRae>=0)?parseNum(ws,r,iHRae):0;
+            var hUF1=isUFRow?parseNum(ws,r,iH1r):0;
+            var hUF2=isUFRow?parseNum(ws,r,iH2n):0;
+            var hUF3=isUFRow&&iH3r>=0?parseNum(ws,r,iH3r):0;
+            curMod.ras.push({
+              codi:codiRA,
+              nom:nomRA,
+              pes:pes,
+              isRAE:isRae,
+              horesRAE:hRae,
+              isUF:!!isUFRow,
+              horesUF1r:hUF1,
+              horesUF2n:hUF2,
+              horesUF3r:hUF3
+            });
+          }
+        }
+
+        // 6) Cicles UF-based: les hores del mòdul = suma de les hores de les UFs fills
+        moduls.forEach(function(m){
+          if(m.tipusUF){
+            var ufs=m.ras.filter(function(ra){return ra.isUF;});
+            if(ufs.length===0){
+              // Cap UF fill → mòdul sense fills (ex: FCT a EMV2): tractar com mòdul normal
+              // Les hores ja van llegides de la fila del mòdul a la creació; no sobreescrivim
+              m.tipusUF=false;
+            }else{
+              m.hores1r=ufs.reduce(function(s,ra){return s+(ra.horesUF1r||0);},0);
+              m.hores2n=ufs.reduce(function(s,ra){return s+(ra.horesUF2n||0);},0);
+              m.hores3r=ufs.reduce(function(s,ra){return s+(ra.horesUF3r||0);},0);
+              m.cursAssignat=m.hores1r>0?'1r':(m.hores2n>0?'2n':(m.hores3r>0?'3r':'?'));
+              // Pes de cada UF proporcional a les seves hores (si no ve de la taula)
+              var totalH=m.hores1r+m.hores2n+m.hores3r;
+              if(totalH>0){
+                ufs.forEach(function(ra){
+                  if(!ra.pes||ra.pes===0){
+                    var hUF=(ra.horesUF1r||0)+(ra.horesUF2n||0)+(ra.horesUF3r||0);
+                    ra.pes=hUF/totalH;
+                  }
+                });
+              }
+            }
+          }
+        });
+
+        // 7) Mòduls sense cap RA que semblin FCT (Formació en centres de treball) → RAE implícit
+        //    Assignem el curs de l'últim any del programa si les hores son 0 a la taula
+        moduls.forEach(function(m){
+          if(!m.ras.length&&/centre|treball|FCT|empresa/i.test(m.nom)){
+            if(!m.cursAssignat||m.cursAssignat==='?'){
+              m.cursAssignat=numCursos===3?'3r':'2n';
+            }
+            // Assigna hores al curs corresponent si son 0 (FCT normalment no porta hores a la capçalera)
+            var hTot=m.hores1r+m.hores2n+m.hores3r;
+            if(hTot===0){
+              if(m.cursAssignat==='3r')m.hores3r=1;
+              else if(m.cursAssignat==='2n')m.hores2n=1;
+              else m.hores1r=1;
+              hTot=1;
+            }
+            m.ras.push({codi:'RAE',nom:'Estada en empresa',pes:1,isRAE:true,horesRAE:hTot});
+          }
+        });
+
+        // 8) Eliminar mòduls amb 0 hores totals (no aplicables a aquest grup, ex: MP38 TMA2)
+        //    Excepció: mòduls amb contingut RAE (FCT) es conserven sempre
+        moduls=moduls.filter(function(m){
+          var hTot=(m.hores1r||0)+(m.hores2n||0)+(m.hores3r||0);
+          var hasRAE=m.ras.some(function(ra){return ra.isRAE;});
+          return hTot>0||hasRAE;
+        });
+
+        if(!moduls.length){reject(new Error('No s\'han trobat mòduls. Comprova el format del fitxer.'));return;}
+        resolve({nomCicle:nomCicle,numCursos:numCursos,moduls:moduls});
+      }catch(err){reject(new Error(err.message||String(err)));}
+    };
+    reader.onerror=function(){reject(new Error('Error llegint el fitxer.'));};
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+// ══ Parsejat expedient alumne ════════════════════════════════════
+function parseExpedient(file){
+  return new Promise(function(resolve,reject){
+    if(typeof XLSX==='undefined'){reject(new Error('SheetJS no carregat.'));return;}
+    var reader=new FileReader();
+    reader.onload=function(e){
+      try{
+        var wb=XLSX.read(new Uint8Array(e.target.result),{type:'array',cellStyles:false});
+        var ws=wb.Sheets[wb.SheetNames[0]];
+        var rng=XLSX.utils.decode_range(ws['!ref']||'A1:A1');
+        var maxRow=rng.e.r;
+
+        // Nom alumne: fila 14 col G (índex 6) amb fallback
+        var nom=resolveCell(ws,14,6);
+        if(!nom)for(var ri=12;ri<18&&!nom;ri++)for(var ci=5;ci<9&&!nom;ci++){
+          var v=cellStr(ws,ri,ci);if(v&&v.length>3&&v!=='Cognoms i nom')nom=v;
+        }
+        if(!nom)nom=file.name.replace(/\.xls[x]?$/i,'');
+
+        var modulsRaw=[],cur=null;
+        for(var r=32;r<=maxRow-3;r++){
+          var cV=resolveCell(ws,r,2);   // col C: nom mòdul
+          var yV=cellStr(ws,r,24);      // col Y: nom RA (sense resolució merge)
+          if(!cV&&!yV)continue;
+          if(STOP_WORDS.some(function(s){return cV.toLowerCase().indexOf(s)>=0;}))break;
+          if(cV&&cV!=='Mòdul'&&cV!=='Qualificacions'){
+            cur={nom:cV,ras:[]};
+            modulsRaw.push(cur);
+            // Algunes mòduls (ex: FCT) tenen la nota directament a col AR de la fila del mòdul
+            var notaModRow=parseGrade(ws,r,43);
+            if(!isNaN(notaModRow))cur.notaMod=notaModRow;
+          }else if(yV&&yV!=='Unitat formativa'&&yV!=='RA'&&cur){
+            var nota=parseGrade(ws,r,43); // col AR: nota
+            if(!isNaN(nota)){
+              // Extreu el codi RA o UF si el nom te el format "RA4: ..." o "UF1: ..."
+              var raCodiMatch=yV.match(/^(RA\d+|RAE|UF\d+)(?:\s*[:\-]\s*|\s+)/i);
+              var raCodi=raCodiMatch?raCodiMatch[1].toUpperCase():null;
+              var raNom=raCodiMatch?yV.substring(raCodiMatch[0].length).trim():yV;
+              cur.ras.push({nom:raNom,nomFull:yV,codi:raCodi,nota:nota});
+            }
+          }
+        }
+        if(!modulsRaw.length){reject(new Error('No s\'han trobat mòduls (nom:"'+nom+'")'));return;}
+        resolve({nom:nom,modulsRaw:modulsRaw});
+      }catch(err){reject(new Error(err.message||String(err)));}
+    };
+    reader.onerror=function(){reject(new Error('Error llegint el fitxer.'));};
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+// ══ Merge: expedient + taula de programació ═════════════════════
+function findBestExpModule(pm, expModuls){
+  // Normalitza el codi per comparar: "179" i "0179" han de coincidir
+  function normCodi(c){return String(c||'').replace(/^0+/,'').toLowerCase();}
+  var pmCodi=normCodi(pm.codi);
+
+  // 1) Codi ministerial (col B prog) dins del nom del mòdul a l'expedient (col C exp).
+  //    L'expedient te format "0452: Motors" o "0179: Anglès Professional".
+  //    Comparem eliminant zeros inicials: "179" == "0179".
+  if(pmCodi){
+    var byCodiMin=expModuls.filter(function(m){
+      return normCodi(m.nom.split(/[:\s]/)[0])===pmCodi;
+    });
+    if(byCodiMin.length>=1)return byCodiMin[0];
+  }
+  // 2) Codi MPxx intern (col A) dins el nom de l'expedient
+  if(pm.codiMPxx){
+    var byMPxx=expModuls.filter(function(m){
+      return m.nom.toUpperCase().indexOf(pm.codiMPxx.toUpperCase())>=0;
+    });
+    if(byMPxx.length===1)return byMPxx[0];
+  }
+  // 3) Similitud de paraules clau entre noms
+  //    NOMÉS per mòduls sense codi ministerial (ex: FCT). Si té codi i no ha coincidit → no match.
+  //    Això evita falsos positius: un mòdul de 2n no hauria de coincidir amb un de 1r per nom.
+  if(pmCodi) return null;
+  var best=null,bestScore=0;
+  expModuls.forEach(function(m){
+    var s=wordSim(pm.nom,m.nom);
+    if(s>bestScore){bestScore=s;best=m;}
+  });
+  return bestScore>0.2?best:null;
+}
+
+function findBestExpRA(pra, expRAs){
+  if(!expRAs||!expRAs.length)return null;
+  // RAE: per codi extret o per text
+  if(pra.isRAE){
+    var raeMatch=expRAs.filter(function(r){
+      return /\bRAE\b/i.test(r.codi||'')||/\bRAE\b/i.test(r.nomFull||r.nom);
+    });
+    return raeMatch.length?raeMatch[0]:null;
+  }
+  // 1) Match exacte per codi RA (ex: expedient "RA4: ..." → codi='RA4' = pra.codi)
+  var byCode=expRAs.filter(function(r){
+    return r.codi&&r.codi.toUpperCase()===pra.codi.toUpperCase();
+  });
+  if(byCode.length===1)return byCode[0];
+  // 2) Similitud de paraules clau entre la descripcio de prog i la de l'expedient
+  //    Compara contra el text net (sense "RA4:") i contra el text complet
+  var best=null,bestScore=0;
+  expRAs.forEach(function(r){
+    var s=Math.max(wordSim(pra.nom,r.nom),wordSim(pra.nom,r.nomFull||r.nom));
+    if(s>bestScore){bestScore=s;best=r;}
+  });
+  return bestScore>0.2?best:null;
+}
+
+function mergeAll(){
+  // Determina el curs màxim de cada alumne: busca quins cursos de la taula apareixen a l'expedient
+  function cursOrdinal(c){return c==='1r'?1:c==='2n'?2:c==='3r'?3:0;}
+  parsedData=rawExpedients.map(function(exp){
+    // Única passada: troba tots els expMods i calcula el curs màxim
+    var cursMaxNum=0;
+    var expModCache=progData.moduls.map(function(pm){
+      var expMod=findBestExpModule(pm,exp.modulsRaw);
+      if(expMod&&((expMod.ras&&expMod.ras.length>0)||!isNaN(expMod.notaMod))){
+        var c=cursOrdinal(pm.cursAssignat);
+        if(c>cursMaxNum)cursMaxNum=c;
+      }
+      return expMod;
+    });
+
+    var moduls=progData.moduls.map(function(pm,pmIdx){
+      var expMod=expModCache[pmIdx];
+      var isMissing=!expMod;
+      // Mòdul de curs superior al màxim de l'alumne → "Pendent" (no cursat encara)
+      var isPendent=isMissing&&cursMaxNum>0&&cursOrdinal(pm.cursAssignat)>cursMaxNum;
+
+      var ras=pm.ras.map(function(pra){
+        var expRA=isMissing?null:findBestExpRA(pra,expMod?expMod.ras:[]);
+        // RAE: si el mòdul FCT és missing (no existeix com a mòdul separat a l'expedient),
+        // busca la nota RAE en qualsevol altre mòdul de l'expedient (apareix com última RA de cada mòdul)
+        if(!expRA&&pra.isRAE&&isMissing){
+          var raeFromAny=null;
+          exp.modulsRaw.forEach(function(em){
+            if(raeFromAny)return;
+            em.ras.forEach(function(er){
+              if(raeFromAny)return;
+              if(/\bRAE\b/i.test(er.codi||'')||/\bRAE\b/i.test(er.nomFull||er.nom)){
+                if(!isNaN(er.nota))raeFromAny=er;
+              }
+            });
+          });
+          if(raeFromAny){expRA=raeFromAny;isMissing=false;}
+        }
+        // RAE fallback addicional: mòdul trobat però sense RA RAE explícit
+        if(!expRA&&pra.isRAE&&expMod&&!isMissing){
+          if(!isNaN(expMod.notaMod)){
+            expRA={nota:expMod.notaMod,nom:'nota directa mòdul',codi:'RAE'};
+          }else if(expMod.ras&&expMod.ras.length===1){
+            expRA=expMod.ras[0];
+          }
+        }
+        return{
+          codi:pra.codi,
+          nom:pra.nom,
+          pes:pra.pes,
+          isRAE:pra.isRAE,
+          horesRAE:pra.horesRAE||0,
+          nota:expRA?expRA.nota:NaN,
+          matched:!!expRA
+        };
+      });
+
+      var rasNonRAE=ras.filter(function(ra){return !ra.isRAE;});
+      var rasRAEmod=ras.filter(function(ra){return ra.isRAE;});
+      var aprovat=false;
+      if(!isMissing&&rasNonRAE.length>0){
+        // Mòdul normal: aprovat si totes les RA de promoció >= 5
+        aprovat=rasNonRAE.every(function(ra){return !isNaN(ra.nota)&&ra.nota>=5;});
+      }else if(!isMissing&&rasNonRAE.length===0&&rasRAEmod.length>0){
+        // Mòdul pur RAE (ex: FCT): aprovat si nota RAE >= 5
+        aprovat=rasRAEmod.every(function(ra){return !isNaN(ra.nota)&&ra.nota>=5;});
+      }
+
+      return{
+        codi:pm.codi,
+        codiMPxx:pm.codiMPxx||pm.codi,
+        nom:pm.nom,
+        hores1r:pm.hores1r,
+        hores2n:pm.hores2n,
+        hores3r:pm.hores3r,
+        cursAssignat:pm.cursAssignat,
+        isMissing:isMissing,
+        isPendent:isPendent,
+        aprovat:aprovat,
+        ras:ras
+      };
+    });
+    return{nom:exp.nom,moduls:moduls};
+  });
+}
+
+// ══ Funcions de càlcul ════════════════════════════════════════════
+function isExcl(nomAlumne,modCodi){
+  return !!(excludedByStudent[nomAlumne]&&excludedByStudent[nomAlumne][modCodi]);
+}
+function isRAEmod(m){
+  // Mòdul en que TOTES les RA son RAE (no te RA normals)
+  return m.ras.length>0&&m.ras.every(function(ra){return ra.isRAE;});
+}
+
+function getEffectiveRAAprov(nomAlumne,modCodi,raCodi,nota){
+  if(raOverrides[nomAlumne]&&raOverrides[nomAlumne][modCodi]&&
+     raOverrides[nomAlumne][modCodi].hasOwnProperty(raCodi)){
+    return raOverrides[nomAlumne][modCodi][raCodi];
+  }
+  return !isNaN(nota)&&nota>=5;
+}
+
+function getModuleAprovat(nomAlumne,m){
+  if(m.isMissing||!m.ras.length)return false;
+  if(!raOverrides[nomAlumne]||!raOverrides[nomAlumne][m.codi])return m.aprovat;
+  return m.ras.every(function(ra){
+    return getEffectiveRAAprov(nomAlumne,m.codi,ra.codi,ra.nota);
+  });
+}
+
+function getModHores(m,curs){
+  if(curs==='1r')return m.hores1r;
+  if(curs==='2n')return m.hores2n;
+  if(curs==='3r')return m.hores3r;
+  return m.hores1r+m.hores2n+m.hores3r;
+}
+
+function calcHoresPromo(d,targetCurs){
+  var tot=0,aprov=0;
+  d.moduls.forEach(function(m){
+    if(isExcl(d.nom,m.codi))return;
+    if(m.cursAssignat!==targetCurs)return;
+    if(isRAEmod(m))return;
+    var rasPromo=m.ras.filter(function(ra){return !ra.isRAE;});
+    if(!m.isMissing&&m.ras.length>0&&rasPromo.length===0)return;
+    var hores=getModHores(m,targetCurs);
+    tot+=hores;
+    var promoAprov=!m.isMissing&&rasPromo.length>0&&rasPromo.every(function(ra){
+      return getEffectiveRAAprov(d.nom,m.codi,ra.codi,ra.nota);
+    });
+    if(promoAprov)aprov+=hores;
+  });
+  tot=Math.round(tot*10)/10;
+  aprov=Math.round(aprov*10)/10;
+  var pct=tot>0?Math.round(aprov/tot*1000)/10:null;
+  var needed=tot>0?Math.max(0,Math.round((tot*0.6-aprov)*10)/10):0;
+  return{tot:tot,aprov:aprov,pct:pct,passa:pct!==null&&pct>=60,needed:needed};
+}
+
+function getMetrics(d){
+  var h1=calcHoresPromo(d,'1r');
+  var h2=calcHoresPromo(d,'2n');
+  var h3=(progData&&progData.numCursos===3)?calcHoresPromo(d,'3r'):{tot:0,aprov:0,pct:null,passa:false,needed:0};
+  var mAll=d.moduls.filter(function(m){return !isExcl(d.nom,m.codi);});
+  var mAprov=mAll.filter(function(m){return getModuleAprovat(d.nom,m);}).length;
+  var passa_tit=mAll.length>0&&mAprov===mAll.length;
+  return{h1:h1,h2:h2,h3:h3,passa_promo1:h1.passa,passa_promo2:h2.passa,passa_tit:passa_tit,titNeeded:mAll.length-mAprov};
+}
+
+function getOk(d){
+  var mx=getMetrics(d);
+  return mode==='tit'?mx.passa_tit:mode==='promo2'?mx.passa_promo2:mx.passa_promo1;
+}
+function getPct(d){
+  var mx=getMetrics(d);
+  if(mode==='promo1')return mx.h1.pct;
+  if(mode==='promo2')return mx.h2.pct;
+  var mAct=d.moduls.filter(function(m){return !isExcl(d.nom,m.codi);});
+  if(!mAct.length)return null;
+  return Math.round(mAct.filter(function(m){return getModuleAprovat(d.nom,m);}).length/mAct.length*1000)/10;
+}
+function getNeededTxt(d){
+  var mx=getMetrics(d);
+  if(mode==='tit')return mx.titNeeded>0?'falten '+mx.titNeeded+' mòdul'+(mx.titNeeded!==1?'s':''):'';
+  if(mode==='promo2')return mx.h2.needed>0?'falten '+mx.h2.needed+'h':'';
+  return mx.h1.needed>0?'falten '+mx.h1.needed+'h':'';
+}
+
+// ══ Simulació RA ═════════════════════════════════════════════════
+function toggleRAOverride(nomAlumne,modCodi,raCodi,nota,idx){
+  if(!raOverrides[nomAlumne])raOverrides[nomAlumne]={};
+  if(!raOverrides[nomAlumne][modCodi])raOverrides[nomAlumne][modCodi]={};
+  var ov=raOverrides[nomAlumne][modCodi];
+  if(ov.hasOwnProperty(raCodi)){
+    delete ov[raCodi];
+    if(!Object.keys(ov).length)delete raOverrides[nomAlumne][modCodi];
+    if(raOverrides[nomAlumne]&&!Object.keys(raOverrides[nomAlumne]).length)delete raOverrides[nomAlumne];
+  }else{
+    ov[raCodi]=!(nota>=5);
+  }
+  document.getElementById('det-'+idx).innerHTML=buildDetail(parsedData[idx],idx);
+  updateStudentRow(idx);
+}
+
+// Per a la RA de tipus RAE: alterna a tots els mòduls que la contenen
+function toggleRAOverrideAll(nomAlumne,raCodi,nota,idx){
+  var d=parsedData[idx];
+  var mods=d.moduls.filter(function(m){return !m.isMissing&&m.ras.some(function(ra){return ra.codi===raCodi;});});
+  if(!mods.length)return;
+  if(!raOverrides[nomAlumne])raOverrides[nomAlumne]={};
+  var firstMod=mods[0];
+  var isOv=!!(raOverrides[nomAlumne][firstMod.codi]&&raOverrides[nomAlumne][firstMod.codi].hasOwnProperty(raCodi));
+  mods.forEach(function(m){
+    if(!raOverrides[nomAlumne][m.codi])raOverrides[nomAlumne][m.codi]={};
+    var ov=raOverrides[nomAlumne][m.codi];
+    if(isOv){delete ov[raCodi];if(!Object.keys(ov).length)delete raOverrides[nomAlumne][m.codi];}
+    else{ov[raCodi]=!(nota>=5);}
+  });
+  if(raOverrides[nomAlumne]&&!Object.keys(raOverrides[nomAlumne]).length)delete raOverrides[nomAlumne];
+  document.getElementById('det-'+idx).innerHTML=buildDetail(parsedData[idx],idx);
+  updateStudentRow(idx);
+}
+
+function resetSimulacio(nomAlumne,idx){
+  delete raOverrides[nomAlumne];
+  document.getElementById('det-'+idx).innerHTML=buildDetail(parsedData[idx],idx);
+  updateStudentRow(idx);
+}
+
+// ══ Exclusió mòduls ═══════════════════════════════════════════════
+function toggleStudentExclude(nomAlumne,modCodi,idx,mi,chk){
+  if(!excludedByStudent[nomAlumne])excludedByStudent[nomAlumne]={};
+  if(chk.checked)delete excludedByStudent[nomAlumne][modCodi];
+  else excludedByStudent[nomAlumne][modCodi]=true;
+  var mrow=document.getElementById('mrow-'+idx+'-'+mi);
+  if(mrow)mrow.classList.toggle('mod-exc-row',!chk.checked);
+  updateStudentRow(idx);
+}
+function setStudentAllModules(idx,include){
+  var d=parsedData[idx];
+  if(!excludedByStudent[d.nom])excludedByStudent[d.nom]={};
+  d.moduls.forEach(function(m,mi){
+    var chk=document.getElementById('mchk-'+idx+'-'+mi);
+    var mrow=document.getElementById('mrow-'+idx+'-'+mi);
+    if(include){delete excludedByStudent[d.nom][m.codi];if(chk)chk.checked=true;if(mrow)mrow.classList.remove('mod-exc-row');}
+    else{excludedByStudent[d.nom][m.codi]=true;if(chk)chk.checked=false;if(mrow)mrow.classList.add('mod-exc-row');}
+  });
+  updateStudentRow(idx);
+}
+
+// ══ Mode bar ══════════════════════════════════════════════════════
+function buildModeBar(){
+  var modes=[{id:'promo1',label:'Promoció 1r → 2n'}];
+  if(progData&&progData.numCursos===3)modes.push({id:'promo2',label:'Promoció 2n → 3r'});
+  modes.push({id:'tit',label:'Titulació'});
+  document.getElementById('mode-toggle').innerHTML=modes.map(function(m){
+    return'<button class="mode-btn" id="mb-'+m.id+'" onclick="setMode(\''+m.id+'\')">'+m.label+'</button>';
+  }).join('');
+}
+function setMode(m){
+  mode=m;
+  document.querySelectorAll('.mode-btn').forEach(function(b){b.classList.remove('active');});
+  var el=document.getElementById('mb-'+m);if(el)el.classList.add('active');
+  var descs={
+    promo1:'Criteri: hores mòduls aprovats de 1r ≥ 60% del total hores de 1r (RAE exclòs)',
+    promo2:'Criteri: hores mòduls aprovats de 2n ≥ 60% del total hores de 2n (RAE exclòs)',
+    tit:'Criteri: tots els mòduls aprovats (RAE inclòs)'
+  };
+  document.getElementById('mode-desc').textContent=descs[m]||'';
+  if(parsedData.length){renderResults();if(viewMode==='stats')renderStats();}
+}
+
+function setView(v){
+  viewMode=v;
+  document.getElementById('vbtn-alumnes').classList.toggle('active',v==='alumnes');
+  document.getElementById('vbtn-stats').classList.toggle('active',v==='stats');
+  document.getElementById('view-alumnes').style.display=v==='alumnes'?'block':'none';
+  document.getElementById('view-stats').style.display=v==='stats'?'block':'none';
+  if(v==='stats')renderStats();
+}
+
+// ══ Summary cards ═════════════════════════════════════════════════
+function updateSummaryCards(){
+  var n=parsedData.length;
+  var p=parsedData.filter(function(d){return getOk(d);}).length;
+  var valid=parsedData.filter(function(d){return getPct(d)!==null;});
+  var avg=valid.length?(valid.reduce(function(s,d){return s+(getPct(d)||0);},0)/valid.length).toFixed(1):'—';
+  var okL=mode==='tit'?'Titulen':mode==='promo2'?'Passen a 3r':'Passen a 2n';
+  var koL=mode==='tit'?'No titulen':mode==='promo2'?'No passen a 3r':'No passen a 2n';
+  document.getElementById('summary-cards').innerHTML=
+    '<div class="s-card"><div class="n">'+n+'</div><div class="l">Alumnes</div></div>'+
+    '<div class="s-card green"><div class="n">'+p+'</div><div class="l">'+okL+'</div></div>'+
+    '<div class="s-card red"><div class="n">'+(n-p)+'</div><div class="l">'+koL+'</div></div>'+
+    '<div class="s-card blue"><div class="n">'+avg+'%</div><div class="l">Mitjana %</div></div>';
+  document.getElementById('print-info').textContent=
+    (mode==='tit'?'Titulació':mode==='promo2'?'Promoció 2n→3r':'Promoció 1r→2n')+
+    ' | '+n+' alumnes | '+p+' '+okL.toLowerCase();
+}
+
+// ══ Actualitza fila alumne ════════════════════════════════════════
+function updateStudentRow(idx){
+  var d=parsedData[idx];
+  var ok=getOk(d),pct=getPct(d);
+  var pctStr=pct!==null?pct+'%':'—';
+  var pc=pct===null?'pct-na':pct>=60?'pct-ok':'pct-ko';
+  var bc=pct===null?'c-bad':pct>=75?'c-ok':pct>=60?'c-warn':'c-bad';
+  var okLbl=mode==='tit'?'TITULA':mode==='promo2'?'PASSA 3r':'PASSA 2n';
+  var koLbl=mode==='tit'?'NO TITULA':mode==='promo2'?'NO PASSA 3r':'NO PASSA 2n';
+  var neededTxt=ok?'':getNeededTxt(d);
+  var neededHtml=neededTxt?'<span class="falten-lbl">'+neededTxt+'</span>':'';
+  var el;
+  el=document.getElementById('stu-pct-'+idx);if(el){el.textContent=pctStr;el.className='stu-pct '+pc;}
+  el=document.getElementById('stu-bar-'+idx);if(el){el.style.width=Math.min(pct||0,100)+'%';el.className='bar-fill '+bc;}
+  el=document.getElementById('stu-badge-'+idx);if(el)el.innerHTML=ok?'<span class="badge ok">'+okLbl+'</span>':'<span class="badge ko">'+koLbl+'</span>'+neededHtml;
+  var mSet=mode==='promo1'?d.moduls.filter(function(m){return m.cursAssignat==='1r';}):
+           mode==='promo2'?d.moduls.filter(function(m){return m.cursAssignat==='2n';}):d.moduls;
+  var mAct=mSet.filter(function(m){return !isExcl(d.nom,m.codi);});
+  var mA=mAct.filter(function(m){return getModuleAprovat(d.nom,m);}).length;
+  el=document.getElementById('stu-modcount-'+idx);if(el)el.textContent=mA+'/'+mAct.length;
+  var hasSim=raOverrides[d.nom]&&Object.keys(raOverrides[d.nom]).length>0;
+  el=document.getElementById('stu-sim-'+idx);if(el)el.style.display=hasSim?'':'none';
+  updateSummaryCards();
+}
+
+// ══ Render taula alumnes ══════════════════════════════════════════
+function renderResults(){
+  updateSummaryCards();
+  var tbl=document.getElementById('student-table');
+  tbl.innerHTML='<div class="tbl-hdr">'+
+    '<span style="width:20px"></span>'+
+    '<span style="flex:1">Alumne</span>'+
+    '<span style="min-width:120px">% Hores / Mòduls</span>'+
+    '<span style="min-width:80px;text-align:right">Mòduls</span>'+
+    '<span style="min-width:130px;text-align:right">Estat</span></div>';
+
+  parsedData.forEach(function(d,idx){
+    var ok=getOk(d),pct=getPct(d);
+    var pctStr=pct!==null?pct+'%':'—';
+    var bc=pct===null?'c-bad':pct>=75?'c-ok':pct>=60?'c-warn':'c-bad';
+    var pc=pct===null?'pct-na':pct>=60?'pct-ok':'pct-ko';
+    var mSet=mode==='promo1'?d.moduls.filter(function(m){return m.cursAssignat==='1r';}):
+             mode==='promo2'?d.moduls.filter(function(m){return m.cursAssignat==='2n';}):d.moduls;
+    var mAct=mSet.filter(function(m){return !isExcl(d.nom,m.codi);});
+    var mA=mAct.filter(function(m){return getModuleAprovat(d.nom,m);}).length;
+    var okLbl=mode==='tit'?'TITULA':mode==='promo2'?'PASSA 3r':'PASSA 2n';
+    var koLbl=mode==='tit'?'NO TITULA':mode==='promo2'?'NO PASSA 3r':'NO PASSA 2n';
+    var neededTxt=ok?'':getNeededTxt(d);
+    var neededHtml=neededTxt?'<span class="falten-lbl">'+neededTxt+'</span>':'';
+    var statBadge='<span id="stu-badge-'+idx+'">'+(ok?'<span class="badge ok">'+okLbl+'</span>':'<span class="badge ko">'+koLbl+'</span>'+neededHtml)+'</span>';
+
+    var row=document.createElement('div');row.className='stu-row';
+    row.innerHTML=
+      '<span class="stu-arr" id="arr-'+idx+'">+</span>'+
+      '<span class="stu-nom">'+escHtml(d.nom)+'<span id="stu-sim-'+idx+'" class="sim-indicator no-print" style="display:none">simulació</span></span>'+
+      '<span style="min-width:120px"><div class="bar-wrap">'+
+        '<div class="bar-bg"><div class="bar-fill '+bc+'" id="stu-bar-'+idx+'" style="width:'+Math.min(pct||0,100)+'%"></div></div>'+
+        '<span class="stu-pct '+pc+'" id="stu-pct-'+idx+'">'+pctStr+'</span></div></span>'+
+      '<span class="stu-mods" id="stu-modcount-'+idx+'">'+mA+'/'+mAct.length+'</span>'+
+      '<span style="min-width:130px;text-align:right">'+statBadge+'</span>';
+
+    var det=document.createElement('div');det.className='detail-panel';det.id='det-'+idx;
+    det.innerHTML=buildDetail(d,idx);
+
+    var idxCopy=idx;
+    row.onclick=function(){
+      var open=det.style.display==='block';
+      det.style.display=open?'none':'block';
+      document.getElementById('arr-'+idxCopy).textContent=open?'+':'−';
+    };
+    tbl.appendChild(row);tbl.appendChild(det);
+  });
+}
+
+// ══ Panel de detall per alumne ════════════════════════════════════
+function buildDetail(d,idx){
+  var excCount=Object.keys(excludedByStudent[d.nom]||{}).length;
+  var hasSim=raOverrides[d.nom]&&Object.keys(raOverrides[d.nom]).length>0;
+  var simCount=hasSim?Object.keys(raOverrides[d.nom]).reduce(function(s,k){return s+Object.keys(raOverrides[d.nom][k]).length;},0):0;
+
+  var h='<div class="detail-actions no-print">'+
+    '<span class="det-lbl">Mòduls inclosos:</span>'+
+    '<button class="det-btn" onclick="setStudentAllModules('+idx+',true);event.stopPropagation()">Tots</button>'+
+    '<button class="det-btn" onclick="setStudentAllModules('+idx+',false);event.stopPropagation()">Cap</button>'+
+    (excCount?'<span class="det-info">'+excCount+' exclòs'+(excCount>1?'os':'')+'</span>':'<span class="det-info">tots inclosos</span>')+
+    (hasSim?'<button class="det-btn warn no-print" onclick="resetSimulacio(\''+escAttr(d.nom)+'\','+idx+');event.stopPropagation()">Treure la simulació ('+simCount+')</button>':'')+
+    '</div>'+
+    (hasSim?'<div class="det-hint sim no-print">Simulació activa: clica l\'estat d\'una RA per canviar-lo</div>':
+             '<div class="det-hint no-print">Clica l\'estat d\'una RA per simular si aprova o suspèn</div>');
+
+  h+='<table><thead><tr><th class="chk-col no-print">Incl.</th><th>Mòdul / RA</th><th>Curs</th><th>Hores</th><th>Estat</th><th>Nota</th></tr></thead><tbody>';
+
+  var raeRAMap={};
+
+  d.moduls.forEach(function(m,mi){
+    var cursTag='<span class="tag-'+m.cursAssignat+'">'+m.cursAssignat+'</span>';
+    var exc=isExcl(d.nom,m.codi);
+    var rowCls=(m.isMissing&&!exc)?'mod-miss-row':exc?'mod-exc-row':'';
+    var hores=m.hores1r||m.hores2n||m.hores3r||0;
+    var chkHtml='<input type="checkbox" class="mod-chk" id="mchk-'+idx+'-'+mi+'" '+(exc?'':'checked')+
+      ' onclick="event.stopPropagation();toggleStudentExclude(\''+escAttr(d.nom)+'\',\''+escAttr(m.codi)+'\','+idx+','+mi+',this)">';
+
+    if(m.isMissing){
+      var missBadge=m.isPendent
+        ?'<span class="badge pendent">Pendent</span>'
+        :'<span class="badge na">No trobat</span>';
+      h+='<tr class="'+rowCls+'" id="mrow-'+idx+'-'+mi+'">'+
+         '<td class="chk-col no-print">'+chkHtml+'</td>'+
+         '<td class="mod-nom miss">'+escHtml(m.codi+' '+m.nom)+'</td>'+
+         '<td>'+cursTag+'</td>'+
+         '<td class="td-h">'+hores+'h</td>'+
+         '<td>'+missBadge+'</td><td></td></tr>';
+      // Afegeix RAE de mòduls no trobats a l'expedient (per mostrar-los igualment al pseudo-mòdul)
+      m.ras.filter(function(ra){return ra.isRAE;}).forEach(function(ra){
+        if(!raeRAMap[ra.codi])raeRAMap[ra.codi]={codi:ra.codi,nom:ra.nom,pes:ra.pes,nota:NaN,modCodi:m.codi};
+      });
+    }else{
+      var rasRAE=m.ras.filter(function(ra){return ra.isRAE;});
+      var rasPromo=m.ras.filter(function(ra){return !ra.isRAE;});
+      rasRAE.forEach(function(ra){if(!raeRAMap[ra.codi])raeRAMap[ra.codi]={codi:ra.codi,nom:ra.nom,pes:ra.pes,nota:ra.nota,modCodi:m.codi};});
+
+      var modAprov;
+      if(mode!=='tit'&&rasRAE.length>0){
+        if(rasPromo.length>0){
+          modAprov=rasPromo.every(function(ra){return getEffectiveRAAprov(d.nom,m.codi,ra.codi,ra.nota);});
+        }else{
+          // Mòdul pur RAE (ex: FCT): aprovat si la nota RAE >= 5
+          modAprov=rasRAE.every(function(ra){return !isNaN(ra.nota)&&ra.nota>=5;});
+        }
+      }else{
+        modAprov=getModuleAprovat(d.nom,m);
+      }
+
+      // Nota mitjana del mòdul (ponderada per pes). Si és pur RAE (FCT), usa nota RAE directament.
+      var pesTot=rasPromo.reduce(function(s,ra){return s+ra.pes;},0);
+      var notaMod=pesTot>0
+        ?rasPromo.reduce(function(s,ra){return s+(!isNaN(ra.nota)?ra.nota*ra.pes:0);},0)/pesTot
+        :(rasRAE.length>0&&!isNaN(rasRAE[0].nota)?rasRAE[0].nota:NaN);
+
+      h+='<tr class="'+rowCls+'" id="mrow-'+idx+'-'+mi+'">'+
+         '<td class="chk-col no-print">'+chkHtml+'</td>'+
+         '<td class="mod-nom">'+escHtml(m.codi+' '+m.nom)+'</td>'+
+         '<td>'+cursTag+'</td>'+
+         '<td class="td-h">'+hores+'h</td>'+
+         '<td>'+(m.ras.length===0?'<span class="badge na">Sense nota</span>':'<span class="badge '+(modAprov?'aprov':'susp')+'">'+(modAprov?'Aprovat':'Suspès')+'</span>')+'</td>'+
+         '<td class="td-nota">'+(!isNaN(notaMod)?notaMod.toFixed(1):'—')+'</td></tr>';
+
+      rasPromo.forEach(function(ra){
+        var effAprov=getEffectiveRAAprov(d.nom,m.codi,ra.codi,ra.nota);
+        var isOv=raOverrides[d.nom]&&raOverrides[d.nom][m.codi]&&raOverrides[d.nom][m.codi].hasOwnProperty(ra.codi);
+        var badgeTxt=(effAprov?'Aprovat':'Suspès')+(isOv?' (sim.)':'');
+        var notaHtml=isNaN(ra.nota)?'<span class="nota-na">—</span>':
+                     '<span class="'+(ra.nota>=5?'nota-ok':'nota-ko')+'">'+ra.nota+'</span>';
+        var unmatch=!ra.matched?'<span class="match-warn" title="RA no trobada a l\'expedient">no trobada</span>':'';
+        h+='<tr class="'+rowCls+'">'+
+           '<td class="chk-col no-print"></td>'+
+           '<td class="ra-td">'+(isOv?'<span class="sim-dot"></span>':'')+escHtml(ra.codi+' '+ra.nom)+unmatch+'</td>'+
+           '<td></td><td class="td-pes">'+Math.round(ra.pes*100)+'%</td>'+
+           '<td><span class="badge '+(effAprov?'aprov':'susp')+(isOv?' badge-sim':'')+'" '+
+               'onclick="event.stopPropagation();toggleRAOverride(\''+escAttr(d.nom)+'\',\''+escAttr(m.codi)+'\',\''+escAttr(ra.codi)+'\','+ra.nota+','+idx+')" '+
+               'title="Clica per simular">'+badgeTxt+'</span></td>'+
+           '<td>'+notaHtml+'</td></tr>';
+      });
+    }
+  });
+
+  // Pseudo-mòdul RAE
+  var raeRAs=Object.values?Object.values(raeRAMap):Object.keys(raeRAMap).map(function(k){return raeRAMap[k];});
+  if(raeRAs.length>0){
+    h+='<tr class="rae-hdr"><td colspan="6">'+
+       '<b>RAE · Estada a l\'empresa</b>'+
+       '<i>no compta per a la promoció · compta per a la titulació</i>'+
+       '</td></tr>';
+    raeRAs.forEach(function(ra){
+      var effAprov=getEffectiveRAAprov(d.nom,ra.modCodi,ra.codi,ra.nota);
+      var isOv=raOverrides[d.nom]&&raOverrides[d.nom][ra.modCodi]&&raOverrides[d.nom][ra.modCodi].hasOwnProperty(ra.codi);
+      var badgeTxt=(effAprov?'Aprovat':'Suspès')+(isOv?' (sim.)':'');
+      var notaHtml=isNaN(ra.nota)?'<span class="nota-na">—</span>':
+                   '<span class="'+(ra.nota>=5?'nota-ok':'nota-ko')+'">'+ra.nota+'</span>';
+      h+='<tr class="rae-row">'+
+         '<td class="chk-col no-print"></td>'+
+         '<td class="rae-nom">'+(isOv?'<span class="sim-dot"></span>':'')+escHtml(ra.nom)+'</td>'+
+         '<td><span class="tag-rae">RAE</span></td>'+
+         '<td class="td-pes">'+Math.round(ra.pes*100)+'%</td>'+
+         '<td><span class="badge '+(effAprov?'aprov':'susp')+(isOv?' badge-sim':'')+'" '+
+             'onclick="event.stopPropagation();toggleRAOverrideAll(\''+escAttr(d.nom)+'\',\''+escAttr(ra.codi)+'\','+ra.nota+','+idx+')" '+
+             'title="Clica per simular (afecta tots els mòduls)">'+badgeTxt+'</span></td>'+
+         '<td>'+notaHtml+'</td></tr>';
+    });
+  }
+
+  return h+'</tbody></table>';
+}
+
+// ══ Estadístiques de classe ════════════════════════════════════════
+function renderStats(){
+  if(!parsedData.length||!progData){return;}
+  var panel=document.getElementById('stats-panel');
+
+  var cursOptions=['all','1r','2n'];
+  if(progData.numCursos===3)cursOptions.push('3r');
+  var filterHtml=cursOptions.map(function(c){
+    var lbl=c==='all'?'Tots':c;
+    return'<button class="filter-btn'+(statsFilter===c?' active':'')+'" onclick="setStatsFilter(\''+c+'\')">'+lbl+'</button>';
+  }).join('');
+
+  var h='<div class="stats-filter"><span class="stats-filter-label">Curs:</span>'+filterHtml+'</div>';
+
+  h+='<div class="stat-hdr">'+
+    '<span style="width:40px"></span>'+
+    '<span style="flex:1">Mòdul / RA</span>'+
+    '<span style="width:30px"></span>'+
+    '<span class="stat-bar-wrap"></span>'+
+    '<span class="stat-pct-col">% Aprov.</span>'+
+    '<span class="stat-avg-col">Mitjana</span>'+
+    '<span class="stat-n-col">N</span></div>';
+
+  progData.moduls.forEach(function(pm,mi){
+    if(statsFilter!=='all'&&pm.cursAssignat!==statsFilter)return;
+
+    // Estadístiques per mòdul (basades en RAs no-RAE)
+    var rasNonRAE=pm.ras.filter(function(ra){return !ra.isRAE;});
+    var modStats=calcModuleStats(pm,rasNonRAE);
+    var pctCol=modStats.pct!==null?statColorClass(modStats.pct):'na';
+    var cursTag='<span class="tag-'+pm.cursAssignat+'">'+pm.cursAssignat+'</span>';
+
+    h+='<div class="stat-mod-row" onclick="toggleStatDetail(\'sd-'+mi+'\')" id="sr-'+mi+'">'+
+       '<span class="stat-mod-codi">'+escHtml(pm.codi)+'</span>'+
+       '<span class="stat-mod-nom">'+escHtml(pm.nom)+'</span>'+
+       '<span style="width:30px">'+cursTag+'</span>'+
+       '<span class="stat-bar-wrap"><div class="stat-bar-bg"><div class="stat-bar-fill bg-'+pctCol+'" style="width:'+Math.min(modStats.pct||0,100)+'%"></div></div></span>'+
+       '<span class="stat-pct-col st-'+pctCol+'">'+(modStats.pct!==null?modStats.pct+'%':'—')+'</span>'+
+       '<span class="stat-avg-col">'+(modStats.avg!==null?modStats.avg.toFixed(1):'—')+'</span>'+
+       '<span class="stat-n-col">'+modStats.n+'</span></div>';
+
+    h+='<div class="stat-detail" id="sd-'+mi+'">';
+
+    pm.ras.forEach(function(pra){
+      var raStats=calcRAStats(pm,pra);
+      var pctColorRA=raStats.pct!==null?statColorClass(raStats.pct):'na';
+      if(pra.isRAE){
+        h+='<div class="stat-rae-row">'+
+           '<span class="stat-ra-codi">'+escHtml(pra.codi)+'</span>'+
+           '<span class="stat-ra-nom">'+escHtml(pra.nom)+' (no compta per a la promoció)</span>'+
+           '<span style="width:30px"><span class="tag-rae">RAE</span></span>'+
+           '<span class="stat-bar-wrap"><div class="stat-bar-bg"><div class="stat-bar-fill bg-'+pctColorRA+'" style="width:'+Math.min(raStats.pct||0,100)+'%"></div></div></span>'+
+           '<span class="stat-pct-col st-'+pctColorRA+'">'+(raStats.pct!==null?raStats.pct+'%':'—')+'</span>'+
+           '<span class="stat-avg-col">'+(raStats.avg!==null?raStats.avg.toFixed(1):'—')+'</span>'+
+           '<span class="stat-n-col">'+raStats.n+'</span></div>';
+      }else{
+        h+='<div class="stat-ra-row">'+
+           '<span class="stat-ra-codi">'+escHtml(pra.codi)+'</span>'+
+           '<span class="stat-ra-nom">'+escHtml(pra.nom)+'</span>'+
+           '<span class="stat-pes">'+Math.round(pra.pes*100)+'%</span>'+
+           '<span class="stat-bar-wrap"><div class="stat-bar-bg"><div class="stat-bar-fill bg-'+pctColorRA+'" style="width:'+Math.min(raStats.pct||0,100)+'%"></div></div></span>'+
+           '<span class="stat-pct-col st-'+pctColorRA+'">'+(raStats.pct!==null?raStats.pct+'%':'—')+'</span>'+
+           '<span class="stat-avg-col">'+(raStats.avg!==null?raStats.avg.toFixed(1):'—')+'</span>'+
+           '<span class="stat-n-col">'+raStats.n+'</span></div>';
+      }
+    });
+
+    h+='</div>';
+  });
+
+  panel.innerHTML=h;
+}
+
+function toggleStatDetail(id){
+  var el=document.getElementById(id);
+  if(!el)return;
+  el.style.display=el.style.display==='block'?'none':'block';
+}
+
+function setStatsFilter(f){
+  statsFilter=f;
+  renderStats();
+}
+
+function statColorClass(pct){
+  return pct>=75?'ok':pct>=60?'warn':'bad';
+}
+
+function calcModuleStats(pm,rasToUse){
+  var grades=[];
+  parsedData.forEach(function(d){
+    var m=d.moduls.find(function(x){return x.codi===pm.codi;});
+    if(!m||m.isMissing)return;
+    rasToUse.forEach(function(pra){
+      var ra=m.ras.find(function(r){return r.codi===pra.codi;});
+      if(ra&&!isNaN(ra.nota))grades.push(ra.nota);
+    });
+  });
+  // Aprovat = tots els mòduls aprovats per a cada alumne
+  var studAprov=0,studTotal=0;
+  parsedData.forEach(function(d){
+    var m=d.moduls.find(function(x){return x.codi===pm.codi;});
+    if(!m||m.isMissing)return;
+    studTotal++;
+    if(m.aprovat)studAprov++;
+  });
+  var pct=studTotal>0?Math.round(studAprov/studTotal*1000)/10:null;
+  var avg=grades.length>0?grades.reduce(function(s,v){return s+v;},0)/grades.length:null;
+  return{pct:pct,avg:avg,n:studTotal};
+}
+
+function calcRAStats(pm,pra){
+  var grades=[];
+  var aprov=0,total=0;
+  parsedData.forEach(function(d){
+    var m=d.moduls.find(function(x){return x.codi===pm.codi;});
+    if(!m||m.isMissing)return;
+    var ra=m.ras.find(function(r){return r.codi===pra.codi;});
+    if(!ra||isNaN(ra.nota))return;
+    total++;
+    grades.push(ra.nota);
+    if(ra.nota>=5)aprov++;
+  });
+  var pct=total>0?Math.round(aprov/total*1000)/10:null;
+  var avg=grades.length>0?grades.reduce(function(s,v){return s+v;},0)/grades.length:null;
+  return{pct:pct,avg:avg,n:total,min:grades.length?Math.min.apply(null,grades):null,max:grades.length?Math.max.apply(null,grades):null};
+}
+
+// ══ Step 0: Taula de programació ════════════════════════════════
+function onDragOverProg(e){e.preventDefault();document.getElementById('dz-prog').classList.add('drag-over');}
+function onDragLeaveProg(e){document.getElementById('dz-prog').classList.remove('drag-over');}
+function onDropProg(e){e.preventDefault();document.getElementById('dz-prog').classList.remove('drag-over');if(e.dataTransfer.files.length)loadProgFile(e.dataTransfer.files[0]);}
+function onProgFileSelect(e){if(e.target.files.length)loadProgFile(e.target.files[0]);e.target.value='';}
+
+function loadProgFile(file){
+  document.getElementById('prog-ok').style.display='none';
+  document.getElementById('prog-error').style.display='none';
+  document.getElementById('prog-preview').style.display='none';
+  document.getElementById('btn-next0').disabled=true;
+
+  if(typeof XLSX==='undefined'){
+    var eb=document.getElementById('prog-error');
+    eb.textContent='SheetJS no carregat. Cal connexió a internet en la primera càrrega.';
+    eb.style.display='block';
+    return;
+  }
+
+  parseProgTable(file).then(function(data){
+    progData=data;
+    // Mostra resum
+    var ok=document.getElementById('prog-ok');
+    ok.textContent='Taula carregada: '+data.nomCicle+' · '+data.numCursos+' cursos · '+data.moduls.length+' mòduls';
+    ok.style.display='block';
+    renderProgPreview(data);
+    document.getElementById('btn-next0').disabled=false;
+  }).catch(function(err){
+    var eb=document.getElementById('prog-error');
+    eb.textContent='Error: '+err.message;
+    eb.style.display='block';
+  });
+}
+
+function renderProgPreview(data){
+  var h='';
+  data.moduls.forEach(function(m){
+    var cursTag='<span class="tag-'+m.cursAssignat+'">'+m.cursAssignat+'</span>';
+    var rasNonRAE=m.ras.filter(function(r){return !r.isRAE;});
+    var rasRAE=m.ras.filter(function(r){return r.isRAE;});
+    var hores=m.hores1r||m.hores2n||m.hores3r||0;
+    h+='<div class="prog-preview-row is-mod">'+
+       '<span class="pp-curs">'+cursTag+'</span>'+
+       '<span class="pp-nom">'+escHtml(m.codi+' '+m.nom)+' <span class="pp-ras">('+hores+'h)</span></span>'+
+       '<span class="pp-ras">'+rasNonRAE.length+' RA'+(rasRAE.length?' + RAE':'')+'</span></div>';
+    m.ras.forEach(function(ra){
+      if(ra.isRAE){
+        h+='<div class="prog-preview-row is-rae">'+
+           '<span class="pp-curs"><span class="tag-rae">RAE</span></span>'+
+           '<span class="pp-nom">'+escHtml(ra.nom)+' ('+ra.horesRAE+'h a l\'empresa)</span>'+
+           '<span class="pp-ras">'+Math.round(ra.pes*100)+'%</span></div>';
+      }else{
+        h+='<div class="prog-preview-row is-ra">'+
+           '<span class="pp-curs pp-ras">'+escHtml(ra.codi)+'</span>'+
+           '<span class="pp-nom pp-ras">'+escHtml(ra.nom)+'</span>'+
+           '<span class="pp-ras">'+Math.round(ra.pes*100)+'%</span></div>';
+      }
+    });
+  });
+  var prev=document.getElementById('prog-preview');
+  prev.innerHTML=h;
+  prev.style.display='block';
+}
+
+function goStep1(){
+  if(!progData)return;
+  document.getElementById('step1-sub').textContent=
+    progData.nomCicle+' · '+progData.numCursos+' cursos · '+progData.moduls.length+' mòduls detectats';
+  hide('step0');show('step1');
+  document.getElementById('btn-reset').style.display='';
+}
+function goStep0Back(){hide('step1');show('step0');}
+
+// ══ Step 1: Expedients ════════════════════════════════════════════
+function onDragOverExp(e){e.preventDefault();document.getElementById('dz-exp').classList.add('drag-over');}
+function onDragLeaveExp(e){document.getElementById('dz-exp').classList.remove('drag-over');}
+function onDropExp(e){e.preventDefault();document.getElementById('dz-exp').classList.remove('drag-over');addExpFiles(Array.from(e.dataTransfer.files));}
+function onExpFileSelect(e){addExpFiles(Array.from(e.target.files));e.target.value='';}
+function addExpFiles(files){
+  files.forEach(function(f){if(!selectedExpFiles.find(function(x){return x.name===f.name;}))selectedExpFiles.push(f);});
+  renderExpFileList();
+}
+function renderExpFileList(){
+  document.getElementById('exp-file-list').innerHTML=selectedExpFiles.map(function(f,i){
+    return'<div class="file-item"><span class="fi-name">'+escHtml(f.name)+'</span>'+
+          '<span class="fi-status fi-pend" id="fs-'+i+'">pendent</span></div>';
+  }).join('');
+  document.getElementById('btn-calc').disabled=selectedExpFiles.length===0;
+}
+function clearExpFiles(){selectedExpFiles=[];renderExpFileList();}
+
+async function calcular(){
+  var eb=document.getElementById('exp-error');eb.style.display='none';
+  var errors=[],results=[];
+  for(var i=0;i<selectedExpFiles.length;i++){
+    var el=document.getElementById('fs-'+i);
+    el.className='fi-status fi-pend';
+    el.innerHTML='<span class="spinner"></span>processant…';
+    try{
+      var d=await parseExpedient(selectedExpFiles[i]);
+      results.push(d);
+      el.className='fi-status fi-ok';
+      el.textContent=d.nom+' ('+d.modulsRaw.length+' mòduls)';
+    }catch(ex){
+      el.className='fi-status fi-err';el.textContent='error';el.title=ex.message;
+      errors.push(selectedExpFiles[i].name+':\n   '+ex.message);
+    }
+  }
+  if(errors.length){eb.textContent='Errors:\n'+errors.join('\n');eb.style.display='';}
+  if(!results.length)return;
+  rawExpedients=results;
+  mergeAll();
+  // Auto-excloure mòduls absents en TOTS els alumnes i que no siguin Pendent
+  // (ex: MP38 TMA2 que no aplica a aquest grup però apareix a la taula)
+  if(parsedData.length>0){
+    var codisMissAll=progData.moduls.map(function(pm){return pm.codi;}).filter(function(codi){
+      // No excloure mòduls RAE/FCT (han d'aparèixer sempre per la titulació)
+      var pmProg=progData.moduls.find(function(x){return x.codi===codi;});
+      if(pmProg&&pmProg.ras.some(function(ra){return ra.isRAE;}))return false;
+      return parsedData.every(function(d){
+        var m=d.moduls.find(function(x){return x.codi===codi;});
+        return m&&m.isMissing&&!m.isPendent;
+      });
+    });
+    if(codisMissAll.length>0){
+      // Eliminar d'progData i de tots els parsedData
+      progData.moduls=progData.moduls.filter(function(m){return codisMissAll.indexOf(m.codi)<0;});
+      parsedData.forEach(function(d){
+        d.moduls=d.moduls.filter(function(m){return codisMissAll.indexOf(m.codi)<0;});
+      });
+    }
+  }
+  buildModeBar();
+  hide('step1');
+  setMode('promo1');
+  show('results');
+  document.getElementById('btn-reset').style.display='';
+}
+
+function goStep1Back(){hide('results');show('step1');}
+
+// ══ Accions generals ══════════════════════════════════════════════
+function toggleLlegenda(){var el=document.getElementById('llegenda-box');el.style.display=el.style.display==='block'?'none':'block';}
+function exportPDF(){toggleAllDetails(true);setTimeout(function(){window.print();},150);}
+function toggleAllDetails(open){
+  parsedData.forEach(function(_,idx){
+    var det=document.getElementById('det-'+idx),arr=document.getElementById('arr-'+idx);
+    if(det)det.style.display=open?'block':'none';
+    if(arr)arr.textContent=open?'−':'+';
+  });
+}
+</script>
+</body>
+</html>
