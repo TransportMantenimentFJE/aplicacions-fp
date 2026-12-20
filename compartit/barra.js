@@ -2,12 +2,13 @@
    Ús a cada pàgina:
      <script src="../compartit/barra.js"></script>   (dins del <head>, perquè el tema s'apliqui abans de pintar)
      <div id="fp-barra" data-app="cobertures" data-arrel="../"></div>   (al principi del <body>)
-   data-app: portada | cobertures | programacions | passa-no-passa
+   data-app: portada | cobertures | aules | programacions | passa-no-passa
    data-arrel: camí fins a la carpeta principal de la web ("" a la portada, "../" a les aplicacions). */
 (function(){
   var CLAU='fp.tema';
   var APPS=[
     {id:'cobertures',nom:'Suplències',ruta:'cobertures/index.html'},
+    {id:'aules',nom:'Aules',ruta:'aules/index.html'},
     {id:'programacions',nom:'Programacions',ruta:'programacions/index.html'},
     {id:'passa-no-passa',nom:'Passa no passa',ruta:'passa-no-passa/index.html'}
   ];
