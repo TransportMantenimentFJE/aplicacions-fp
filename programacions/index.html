@@ -6,6 +6,7 @@
 <title>Revisor de programacions</title>
 <link rel="stylesheet" href="../compartit/estil.css">
 <script src="../compartit/barra.js"></script>
+<script src="../compartit/departaments.js"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <meta name="theme-color" content="#6759a2">
 <meta name="robots" content="noindex, nofollow">
@@ -384,8 +385,8 @@ const cycleFrom=s=>{s=s||'';for(const k in CYCLES)if(CYCLES[k].alias.test(s))ret
   if(typeof S==='undefined')return null;
   for(const k in S.curr){if(CYCLES[k])continue;const re=w=>w&&new RegExp('(?<![A-Za-z0-9])'+w.replace(/[^A-Za-z0-9]/g,'')+'(?![A-Za-z0-9])').test(s);if(re(k)||re(sigOf(k)))return k}
   return null};
-/* Departaments i codis de grup (la mateixa llista de Suplències, cobertures/CLAUDE.md, millora 10) */
-const DEPTS=[['Automoció',['EMV','AUT']],['Aeronàutica',['TMA']],['Informàtica',['3D','ASIX','CIB','DAM','DAW','IABD','SMX']],['Fred',['IFC','MIT']],['Electricitat',['ARI','ER','IEA','MECA']],['Sanitat GM',['CAI','ESA']],['Sanitat GS',['APC','IDMN','LAB']],['Màrqueting',['COM','MIP']],['Audiologia',['AUD']]];
+/* Departaments i codis de grup: llista comuna de la web (../compartit/departaments.js, es modifica des de Suplències) */
+const DEPTS=(window.FP_DEPTS?FP_DEPTS.llegeix():[]).map(d=>[d.name,d.codes.map(c=>String(c).toUpperCase())]);
 const deptOfSig=sig=>{sig=String(sig||'').toUpperCase();const d=DEPTS.find(([,cs])=>cs.includes(sig));return d?d[0]:''};
 const deptTxt=n=>n?('Departament '+(/^[AEIOUÀÈÉÍÒÓÚH]/i.test(n)?"d'":'de ')+n):'';
 /* Curs escolar a partir d'una data: des de l'1 d'agost compta el curs nou */
