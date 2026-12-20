@@ -7,7 +7,7 @@
 (function(){
   var CLAU='fp.tema';
   var APPS=[
-    {id:'cobertures',nom:'Cobertures',ruta:'cobertures/index.html'},
+    {id:'cobertures',nom:'Suplències',ruta:'cobertures/index.html'},
     {id:'programacions',nom:'Programacions',ruta:'programacions/index.html'},
     {id:'passa-no-passa',nom:'Passa no passa',ruta:'passa-no-passa/index.html'}
   ];
