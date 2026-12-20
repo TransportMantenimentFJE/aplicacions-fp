@@ -10,7 +10,7 @@
     {id:'cobertures',nom:'Suplències',ruta:'cobertures/index.html'},
     {id:'aules',nom:'Aules',ruta:'aules/index.html'},
     {id:'programacions',nom:'Programacions',ruta:'programacions/index.html'},
-    {id:'passa-no-passa',nom:'Passa no passa',ruta:'passa-no-passa/index.html'}
+    {id:'passa-no-passa',nom:'Promociona?',ruta:'passa-no-passa/index.html'}
   ];
   var NOMS={auto:'automàtic',clar:'clar',fosc:'fosc'};
 
