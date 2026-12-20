@@ -1,7 +1,7 @@
 {
   "name": "Aplicacions FP · Jesuïtes El Clot",
   "short_name": "Aplicacions FP",
-  "description": "Suplències, revisió de programacions i promoció i titulació dels cicles d'FP.",
+  "description": "Suplències, aules, revisió de programacions i promoció i titulació dels cicles d'FP.",
   "lang": "ca",
   "start_url": "./index.html",
   "scope": "./",
@@ -15,6 +15,7 @@
   ],
   "shortcuts": [
     {"name": "Suplències", "url": "./cobertures/index.html"},
+    {"name": "Aules", "url": "./aules/index.html"},
     {"name": "Programacions", "url": "./programacions/index.html"},
     {"name": "Passa no passa", "url": "./passa-no-passa/index.html"}
   ]
