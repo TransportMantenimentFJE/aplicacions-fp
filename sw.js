@@ -2,7 +2,7 @@
    Guarda al navegador una còpia dels fitxers de l'aplicació (mai dades d'alumnat ni de professorat).
    Cada vegada que s'obre una pàgina amb connexió, es baixa la versió nova per a la vegada següent.
    Quan s'afegeixi o es tregui un fitxer de la web, cal actualitzar la llista i pujar el número de VERSIO. */
-const VERSIO = 'fp-v7';
+const VERSIO = 'fp-v8';
 const FITXERS = [
   "index.html",
   "manifest.webmanifest",
