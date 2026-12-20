@@ -42,7 +42,7 @@
   .fpbar-logo img{height:26px}
   .fpbar-nav{order:3;justify-content:space-between;flex-basis:100%;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
   .fpbar-nav::-webkit-scrollbar{display:none}
-  .fpbar-nav a{padding:6px 6px;font-size:13.5px}
+  .fpbar-nav a{padding:6px 4px;font-size:13px}
   .fpbar-theme{padding:4px 10px;font-size:13px}
   .fpbar-nav a,.fpbar-theme{white-space:nowrap}
   .fpbar-theme{margin-left:auto}
