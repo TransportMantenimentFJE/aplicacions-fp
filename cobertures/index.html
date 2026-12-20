@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="ca">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cobertures FP</title>
+<link rel="stylesheet" href="../compartit/estil.css">
+<script src="../compartit/barra.js"></script>
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#6759a2">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="../compartit/icones/icona-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="../compartit/icones/icona-180.png">
+<meta name="apple-mobile-web-app-title" content="Aplicacions FP">
+<style>
+/* Layout: barra superior fixa amb data i pestanyes; contingut en una columna ampla; les franges es llegeixen com un tauler d'horaris (Untis). */
+:root{
+  --bg:#f4f3f8; --surface:#ffffff; --sunk:#eae8f1; --ink:#1b1a24; --muted:#5f5c6e; --line:#d6d3e2;
+  --action:#56499a; --action-ink:#ffffff; --amber:#6759a2; --amber-ink:#ffffff; --brandgrey:#9b9b9b;
+  --ok:#1d7a4b; --ok-bg:#e3f2ea; --warn:#9a5a00; --warn-bg:#fdf0d6; --bad:#b42318; --bad-bg:#fbe5e2;
+  --info-bg:#ecebf7;
+  --f-display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --f-body:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  --r:6px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#14131b; --surface:#1d1b27; --sunk:#272434; --ink:#ebe9f2; --muted:#a6a2b6; --line:#353146;
+  --action:#a99ce6; --action-ink:#15131d; --amber:#7a6cc0; --amber-ink:#ffffff; --brandgrey:#9b9b9b;
+  --ok:#4cc38a; --ok-bg:#16301f; --warn:#f0b34a; --warn-bg:#352812; --bad:#ff7b6e; --bad-bg:#3a1d1a; --info-bg:#25213d;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#14131b; --surface:#1d1b27; --sunk:#272434; --ink:#ebe9f2; --muted:#a6a2b6; --line:#353146;
+  --action:#a99ce6; --action-ink:#15131d; --amber:#7a6cc0; --amber-ink:#ffffff; --brandgrey:#9b9b9b;
+  --ok:#4cc38a; --ok-bg:#16301f; --warn:#f0b34a; --warn-bg:#352812; --bad:#ff7b6e; --bad-bg:#3a1d1a; --info-bg:#25213d;
+  color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+.notice .grow{min-width:min(100%,220px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.45}
+.wrap{max-width:1180px;margin:0 auto;padding-inline:16px;padding-block:0 48px}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.top-in{max-width:1180px;margin:0 auto;padding:10px 16px 0;display:flex;flex-direction:column;gap:8px}
+.brand{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand h1{font-family:var(--f-display);font-weight:700;font-size:26px;letter-spacing:.02em;margin:0;text-transform:uppercase;line-height:1}
+.brand .logo{background:#fff;border-radius:4px;padding:5px 8px;display:inline-flex;line-height:0;box-shadow:0 0 0 1px var(--line)}
+.brand .logo img{height:38px;width:auto}
+.brand .sep{width:1px;align-self:stretch;background:var(--line)}
+.brand h1 span{color:var(--amber)}
+@media (max-width:560px){.brand .logo img{height:28px}.brand .sep{display:none}}
+.brand .plate{background:var(--amber);color:var(--amber-ink);font-family:var(--f-display);font-weight:700;font-size:13px;letter-spacing:.08em;padding:3px 7px;border-radius:3px;text-transform:uppercase}
+.brand .spacer{flex:1}
+.datebox{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.datebox label{font-family:var(--f-display);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-size:13px}
+.daypill{font-family:var(--f-display);font-weight:700;font-size:15px;letter-spacing:.04em;text-transform:uppercase}
+nav.tabs{display:flex;gap:2px;overflow-x:auto}
+nav.tabs button{font-family:var(--f-display);font-weight:600;font-size:16px;letter-spacing:.05em;text-transform:uppercase;background:none;border:0;color:var(--muted);padding:8px 14px 9px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+nav.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--amber)}
+nav.tabs button .n{font-family:var(--f-mono);font-size:11px;background:var(--sunk);border-radius:8px;padding:1px 6px;margin-left:4px;vertical-align:2px}
+.store{font-size:12px;color:var(--muted)}
+.store.bad{color:var(--bad)}
+section.panel{display:flex;flex-direction:column;gap:18px;padding-top:18px}
+h2{font-family:var(--f-display);font-weight:700;font-size:22px;letter-spacing:.03em;text-transform:uppercase;margin:0;text-wrap:balance}
+h3{font-family:var(--f-display);font-weight:700;font-size:18px;letter-spacing:.03em;margin:0}
+.eyebrow{font-family:var(--f-display);font-weight:600;letter-spacing:.08em;text-transform:uppercase;font-size:12px;color:var(--muted)}
+p.lead{margin:0;color:var(--muted);max-width:68ch}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grow{flex:1;min-width:0}
+button,.btn{font:inherit;font-weight:600;border-radius:5px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:6px 12px;cursor:pointer;line-height:1.3}
+button:hover{border-color:var(--muted)}
+button.primary{background:var(--action);border-color:var(--action);color:var(--action-ink)}
+button.ghost{background:transparent}
+button.danger{color:var(--bad)}
+button.danger.armed{background:var(--bad);border-color:var(--bad);color:#fff}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,nav.tabs button:focus-visible{outline:2px solid var(--action);outline-offset:2px}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:5px;padding:6px 8px;max-width:100%}
+input[type=checkbox]{accent-color:var(--action)}
+.small{font-size:12px;color:var(--muted)}
+.mono{font-family:var(--f-mono);font-size:12px}
+.tag{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;padding:2px 7px;border-radius:10px;background:var(--sunk);color:var(--ink);white-space:nowrap}
+.tag.ok{background:var(--ok-bg);color:var(--ok)}
+.tag.warn{background:var(--warn-bg);color:var(--warn)}
+.tag.bad{background:var(--bad-bg);color:var(--bad)}
+.tag.info{background:var(--info-bg);color:var(--action)}
+.tag.prop{background:var(--amber);color:var(--amber-ink)}
+.notice{border-radius:var(--r);padding:10px 12px;background:var(--info-bg);border:1px solid var(--line)}
+.notice.warn{background:var(--warn-bg)}
+.empty{border:1.5px dashed var(--line);border-radius:var(--r);padding:22px;text-align:center;color:var(--muted);display:flex;flex-direction:column;gap:10px;align-items:center}
+
+/* Absències */
+.abs{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.abs-h{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--sunk)}
+.abs-h .who{font-family:var(--f-display);font-weight:700;font-size:20px;letter-spacing:.02em}
+.slot{display:grid;grid-template-columns:92px 1fr;border-top:1px solid var(--line)}
+.slot:first-of-type{border-top:0}
+.slot-t{padding:12px 10px;border-right:1px solid var(--line);font-family:var(--f-display);font-weight:700;font-size:17px;line-height:1.1;font-variant-numeric:tabular-nums}
+.slot-t .end{color:var(--muted);font-weight:600;font-size:14px}
+.slot.done .slot-t{box-shadow:inset 4px 0 0 var(--ok)}
+.slot.pend .slot-t{box-shadow:inset 4px 0 0 var(--warn)}
+.slot.none .slot-t{box-shadow:inset 4px 0 0 var(--bad)}
+.slot-b{padding:10px 12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.cls{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}
+.cls .grp{font-family:var(--f-display);font-weight:700;font-size:18px}
+.cands{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:5px;overflow:hidden}
+.cand{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:7px 10px;border-top:1px solid var(--line)}
+.cand:first-child{border-top:0}
+.cand.top{background:color-mix(in srgb,var(--amber) 12%,var(--surface))}
+.cand .nm{font-weight:600}
+.cand .meta{display:flex;gap:5px;flex-wrap:wrap;margin-top:3px}
+.result{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.result .nm{font-weight:700}
+
+/* Graella */
+.gridwrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+table.grid{border-collapse:collapse;width:100%;min-width:720px;table-layout:fixed}
+table.grid th,table.grid td{border:1px solid var(--line);vertical-align:top;padding:5px 6px}
+table.grid thead th{font-family:var(--f-display);font-weight:700;font-size:16px;letter-spacing:.04em;text-transform:uppercase;background:var(--sunk);text-align:center}
+table.grid thead th.today{background:var(--amber);color:var(--amber-ink)}
+table.grid th.t{width:70px;font-family:var(--f-display);font-weight:700;font-size:14px;line-height:1.1;text-align:left;background:var(--sunk);font-variant-numeric:tabular-nums}
+table.grid th.t span{display:block;color:var(--muted);font-weight:600}
+td.c-buit{background:var(--sunk)}
+td.c-disp{background:var(--ok-bg)}
+td.c-act{background:var(--info-bg)}
+.blk{display:flex;flex-direction:column;gap:2px;font-size:12px}
+.blk .sub{font-family:var(--f-mono);font-size:10.5px;color:var(--muted);display:flex;justify-content:space-between;gap:4px}
+.blk .lab{font-family:var(--f-display);font-weight:700;font-size:15px;text-align:center}
+.blk .co{font-size:10.5px;color:var(--muted);text-align:right}
+.av .cnt{font-family:var(--f-display);font-weight:700;font-size:20px;line-height:1;font-variant-numeric:tabular-nums}
+.av .names{font-size:11px;color:var(--muted);margin-top:3px}
+.av .dbl{font-size:11px;color:var(--warn);margin-top:2px}
+
+/* Taules */
+.tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+table.tbl{border-collapse:collapse;width:100%;font-size:13px}
+table.tbl th{font-family:var(--f-display);font-weight:600;letter-spacing:.05em;text-transform:uppercase;font-size:13px;color:var(--muted);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--sunk)}
+table.tbl td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+table.tbl tr:last-child td{border-bottom:0}
+table.tbl td.num{font-variant-numeric:tabular-nums;text-align:right}
+.drop{border:2px dashed var(--line);border-radius:var(--r);padding:26px 16px;text-align:center;background:var(--surface);display:flex;flex-direction:column;gap:8px;align-items:center}
+.drop.over{border-color:var(--action);background:var(--info-bg)}
+.log{font-family:var(--f-mono);font-size:12px;white-space:pre-wrap;color:var(--muted);max-height:180px;overflow:auto}
+.cols2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:14px}
+.formgrid{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.formgrid .f{display:flex;flex-direction:column;gap:4px;min-width:0}
+.formgrid .f label{font-size:12px;font-weight:600;color:var(--muted)}
+.slotpick{display:flex;flex-wrap:wrap;gap:6px}
+.slotpick label{display:inline-flex;gap:4px;align-items:center;font-size:12.5px;border:1px solid var(--line);border-radius:5px;padding:3px 7px;background:var(--surface);font-variant-numeric:tabular-nums}
+.slotpick label.cl{border-color:var(--action)}
+details.manual summary{cursor:pointer;font-size:12.5px;font-weight:600;color:var(--action);width:max-content;max-width:100%}
+details.manual select{min-width:0}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:6px;font-weight:600;z-index:20;max-width:calc(100% - 32px)}
+textarea.out{width:100%;min-height:140px;font-family:var(--f-mono);font-size:11.5px}
+@media (max-width:560px){.slot{grid-template-columns:64px 1fr}.slot-t{font-size:15px;padding:10px 6px}.cand{grid-template-columns:1fr}}
+/* Mòbil (pas 4): capçalera fixa més baixa, les quatre pestanyes visibles, franges a tota l'amplada */
+@media (max-width:560px){
+  .top-in{padding:6px 12px 0;gap:4px}
+  .brand{gap:6px 10px}
+  .brand h1{font-size:20px}
+  .datebox{gap:6px}
+  .datebox label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .datebox input{padding:4px 6px;font-size:14px}
+  .daypill{font-size:13px}
+  nav.tabs{width:100%;justify-content:space-between;gap:0}
+  nav.tabs button{font-size:13px;letter-spacing:.02em;padding:7px 4px 8px}
+  nav.tabs button .n{margin-left:2px;padding:1px 4px}
+  .store:not(.bad){display:none}
+  .slot{grid-template-columns:1fr}
+  .slot-t{display:flex;gap:8px;align-items:baseline;border-right:0;border-bottom:1px solid var(--line);padding:7px 12px 7px 14px;background:var(--sunk)}
+  .slot-t .end::before{content:"a "}
+  .slot-b .row>input.grow{flex:1 1 100%}
+  .slot-b .row>button{flex:1 1 auto}
+  section.panel>.row>h2.grow,section.panel>.row>.grow{flex:1 1 100%}
+  .tblwrap table.tbl td{white-space:nowrap}
+  /* Registre: cada cobertura com una fitxa */
+  #rTbl thead{display:none}
+  #rTbl tr{display:block;padding:8px 12px;border-bottom:1px solid var(--line)}
+  #rTbl tr:last-child{border-bottom:0}
+  #rTbl td{display:flex;gap:10px;padding:2px 0;border:0;white-space:normal}
+  #rTbl td[data-l]::before{content:attr(data-l);flex:0 0 84px;color:var(--muted);font-family:var(--f-display);font-weight:600;letter-spacing:.04em;text-transform:uppercase;font-size:12px;padding-top:2px}
+  #rTbl td[data-l=""]::before{content:none}
+  #rTbl td[data-l=""]{justify-content:flex-end;padding-top:6px}
+  #rTbl td.small:empty{display:none}
+  #rTbl td>.tag{align-self:flex-start}
+  /* Disponibilitat: la columna de l'hora queda fixa en desplaçar la graella */
+  table.grid th.t{position:sticky;left:0;z-index:1;width:56px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div id="fp-barra" data-app="cobertures" data-arrel="../"></div>
+<header class="top">
+  <div class="top-in">
+    <div class="brand">
+      <h1>Cobertures <span>FP</span></h1>
+      <span class="spacer"></span>
+      <div class="datebox">
+        <label for="fDate">Data</label>
+        <input type="date" id="fDate">
+        <span class="daypill" id="dayName"></span>
+      </div>
+    </div>
+    <div class="row" style="justify-content:space-between">
+      <nav class="tabs" role="tablist" id="tabs">
+        <button role="tab" data-tab="cob" aria-selected="true">Cobertura</button>
+        <button role="tab" data-tab="disp" aria-selected="false">Disponibilitat</button>
+        <button role="tab" data-tab="reg" aria-selected="false">Registre <span class="n" id="nReg">0</span></button>
+        <button role="tab" data-tab="prof" aria-selected="false">Professorat <span class="n" id="nProf">0</span></button>
+      </nav>
+      <span class="store" id="storeState"></span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="sampleBanner" class="notice warn" style="margin-top:14px" hidden>
+    <b>Dades d'exemple fictícies.</b> Professorat i horaris inventats per provar l'aplicació. Quan carreguis els PDF reals, esborra l'exemple a la pestanya Professorat.
+  </div>
+
+    <div id="outBox" class="box" style="margin-top:14px" hidden>
+      <div class="row"><b class="grow" id="outTitle"></b><button id="outCopy">Copiar</button><button class="ghost" id="outClose">Tancar</button></div>
+      <p class="small" id="outMsg"></p>
+      <textarea class="out" id="outText" readonly></textarea>
+    </div>
+  <!-- COBERTURA -->
+  <section class="panel" id="p-cob">
+    <div class="box">
+      <div class="formgrid">
+        <div class="f grow" style="min-width:220px">
+          <label for="aTeacher">Professor/a absent</label>
+          <select id="aTeacher"></select>
+        </div>
+        <div class="f">
+          <label><input type="checkbox" id="aAll" checked> Tot el dia</label>
+        </div>
+        <div class="f">
+          <button class="primary" id="aAdd">Afegir absència</button>
+        </div>
+      </div>
+      <div id="aSlots" class="slotpick" style="margin-top:10px" hidden></div>
+      <div class="small" id="aHint" style="margin-top:8px"></div>
+    </div>
+    <div id="absList" style="display:flex;flex-direction:column;gap:14px"></div>
+  </section>
+
+  <!-- DISPONIBILITAT -->
+  <section class="panel" id="p-disp" hidden>
+    <div class="row">
+      <div class="grow"><h2>Disponibilitat setmanal</h2>
+      <p class="lead">Per franja: nombre de professors amb hora de dedicació o altres FP, i professors en classe doblada que es poden desdoblar.</p></div>
+      <label class="small"><input type="checkbox" id="dApply"> Descomptar absències i cobertures de la setmana de la data</label>
+    </div>
+    <div class="gridwrap"><table class="grid" id="dGrid"></table></div>
+  </section>
+
+  <!-- REGISTRE -->
+  <section class="panel" id="p-reg" hidden>
+    <div class="row">
+      <h2 class="grow">Registre de cobertures</h2>
+      <label class="btn">Importar suplència<input type="file" id="rImp" accept=".json,application/json" multiple hidden></label>
+      <button id="rCsv">Exportar CSV</button>
+    </div>
+    <div class="cols2">
+      <div class="box" style="display:flex;flex-direction:column;gap:10px;min-width:0">
+        <div class="eyebrow">Cobertures per professor/a</div>
+        <div class="tblwrap"><table class="tbl" id="rSum"></table></div>
+      </div>
+      <div class="box" style="display:flex;flex-direction:column;gap:10px;min-width:0">
+        <div class="eyebrow">Filtre</div>
+        <div class="formgrid">
+          <div class="f"><label for="rFrom">Des de</label><input type="date" id="rFrom"></div>
+          <div class="f"><label for="rTo">Fins a</label><input type="date" id="rTo"></div>
+          <div class="f grow" style="min-width:160px"><label for="rQ">Cerca</label><input id="rQ" placeholder="Nom, grup, matèria…"></div>
+        </div>
+        <div class="small">El recompte de l'esquerra també aplica aquest filtre de dates.</div>
+      </div>
+    </div>
+    <div class="tblwrap"><table class="tbl" id="rTbl"></table></div>
+  </section>
+
+  <!-- PROFESSORAT -->
+  <section class="panel" id="p-prof" hidden>
+    <div>
+      <h2>Professorat i horaris</h2>
+      <p class="lead">Carrega els PDF d'horaris exportats d'Untis (un o diversos fitxers, una pàgina per professor). La lectura es fa dins del navegador: els PDF no s'envien enlloc.</p>
+    </div>
+    <div class="drop" id="drop">
+      <b>Arrossega aquí els PDF d'horaris</b>
+      <span class="small">o</span>
+      <label class="btn primary" style="background:var(--action);color:var(--action-ink);border-color:var(--action)">Triar fitxers<input type="file" id="fPdf" accept="application/pdf,.pdf" multiple hidden></label>
+      <span class="small">Si un professor ja hi és, el seu horari se substitueix pel nou.</span>
+      <div class="log" id="pLog" hidden></div>
+    </div>
+    <div id="pEmpty" class="empty">
+      <span>Encara no hi ha cap horari carregat.</span>
+      <button id="pSample">Provar amb dades d'exemple</button>
+    </div>
+    <div id="pHas" style="display:flex;flex-direction:column;gap:14px" hidden>
+      <div class="tblwrap"><table class="tbl" id="pTbl"></table></div>
+      <div class="small">El <b>codi</b> és com apareix el professor a les caselles dels companys quan la classe és doblada (ex. ALVAREZ, SANCHEZ_J). Corregeix-lo si no coincideix.</div>
+      <div class="box" id="pView" hidden></div>
+    </div>
+    <div class="cols2">
+      <div class="box" style="display:flex;flex-direction:column;gap:8px">
+        <div class="eyebrow">Hores disponibles</div>
+        <label for="sKeys" class="small">Etiquetes que compten com a hora disponible (separades per comes)</label>
+        <input id="sKeys">
+        <div class="row"><button id="sSave">Desar etiquetes</button></div>
+      </div>
+      <div class="box" style="display:flex;flex-direction:column;gap:8px">
+        <div class="eyebrow">Còpia de seguretat</div>
+        <div class="small">Les dades es desen només en aquest navegador. Fes còpies periòdiques; per moure-les a un altre ordinador, exporta i importa.</div>
+        <div class="row">
+          <button id="bExp">Exportar còpia (JSON)</button>
+          <label class="btn">Importar còpia<input type="file" id="bImp" accept=".json,application/json" hidden></label>
+          <button class="danger" id="bWipe">Esborrar-ho tot</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast" hidden></div>
+
+<script src="../compartit/lib/pdf.min.js"></script>
+<script src="../compartit/lib/pdf.worker.min.js"></script>
+<script>
+"use strict";
+const DAYS=["Dilluns","Dimarts","Dimecres","Dijous","Divendres"];
+const LS_KEY="coberturesFP.v1";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toUpperCase().trim();
+const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
+const tmin=t=>{const [h,m]=t.split(":").map(Number);return h*60+m};
+
+let S={teachers:[],slots:[],absences:[],assigns:[],settings:{availKeys:["DEDICACIO_FP","ALTRES_FP"]},sample:false};
+let storageOK=true;
+function load(){try{const raw=localStorage.getItem(LS_KEY);if(raw){const d=JSON.parse(raw);S=Object.assign(S,d);}}catch(e){storageOK=false}}
+function save(){try{localStorage.setItem(LS_KEY,JSON.stringify(S));storageOK=true}catch(e){storageOK=false}renderStore()}
+function renderStore(){const el=$("#storeState");el.textContent=storageOK?"Desat en aquest navegador":"No es pot desar al navegador: exporta una còpia";el.className="store"+(storageOK?"":" bad")}
+function toast(msg){const t=$("#toast");t.textContent=msg;t.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>t.hidden=true,2600)}
+
+/* ---------- Model ---------- */
+const teacherById=id=>S.teachers.find(t=>t.id===id);
+function kindOf(b){
+  if(!b||b.empty)return"buit";
+  const lab=norm(b.label).replace(/^\.+/,"");
+  const keys=S.settings.availKeys.map(k=>norm(k).replace(/^\.+/,"")).filter(Boolean);
+  if(keys.some(k=>lab===k||lab.includes(k)))return"disponible";
+  if(b.label&&!b.label.trim().startsWith("."))return"classe";
+  return"activitat";
+}
+function blockAt(t,day,key){return t.blocks.find(b=>b.day===day&&b.slots.includes(key)&&!b.empty)||null}
+function splitName(name){const [sur,giv]=String(name).split(",");return{sur:(sur||"").trim(),giv:(giv||"").trim()}}
+function defaultCode(name){return norm(splitName(name).sur.split(/\s+/)[0]||name)}
+function fixCodes(){
+  const groups={};S.teachers.forEach(t=>{if(!t.codeManual){t.code=defaultCode(t.name);(groups[t.code]=groups[t.code]||[]).push(t)}});
+  Object.values(groups).forEach(g=>{if(g.length>1)g.forEach(t=>{t.code=t.code+"_"+norm(splitName(t.name).giv).charAt(0)})});
+}
+function resolveCode(tok){
+  const T=norm(tok);let m=S.teachers.find(t=>norm(t.code)===T);if(m)return m;
+  const [base,suf]=T.split("_");
+  const c=S.teachers.filter(t=>norm(splitName(t.name).sur.split(/\s+/)[0])===base&&(!suf||norm(splitName(t.name).giv).startsWith(suf)));
+  return c.length===1?c[0]:null;
+}
+function coName(tok){const t=resolveCode(tok);return t?shortName(t):tok}
+function shortName(t){const {sur,giv}=splitName(t.name);const g=giv?giv.charAt(0)+giv.slice(1).toLowerCase():"";const s=sur.split(/\s+/).map(w=>w.charAt(0)+w.slice(1).toLowerCase()).join(" ");return g?`${g} ${s}`:s}
+function slotByKey(k){return S.slots.find(s=>s.key===k)}
+function weekday(ds){if(!ds)return-1;const d=new Date(ds+"T12:00:00");const w=d.getDay();return w>=1&&w<=5?w-1:-1}
+function absentAt(tid,date,key){return S.absences.some(a=>a.date===date&&a.tid===tid&&(!a.slots||a.slots.includes(key)))}
+function coveringAt(tid,date,key){return S.assigns.some(x=>x.date===date&&x.slotKey===key&&x.coverId===tid&&x.mode!=="sense")}
+const isCover=m=>m==="disponible"||m==="desdoblament"||m==="ampliacio"||m==="manual";
+function situation(t,date,key){
+  const day=weekday(date);
+  if(absentAt(t.id,date,key))return{txt:"Absent",conf:"Està absent en aquesta franja"};
+  const cov=S.assigns.find(x=>x.date===date&&x.slotKey===key&&x.coverId===t.id&&x.mode!=="sense");
+  if(cov)return{txt:"Ja cobreix "+cov.group,conf:"Ja cobreix "+cov.group+" de "+cov.absentName};
+  const b=blockAt(t,day,key);
+  if(!b){const side=edgeSide(t,day,key);return side?{txt:"Fora d'horari, just "+side,conf:null,mode:"ampliacio"}:{txt:"No és al centre",conf:"Fora del seu horari (no és al centre)"}}
+  const k=kindOf(b);
+  if(k==="disponible")return{txt:b.label.replace(/^\./,""),conf:null,mode:"disponible"};
+  if(k==="classe"){
+    const cos=(b.co||[]).filter(c=>{const r=resolveCode(c);return!r||!absentAt(r.id,date,key)});
+    if(cos.length)return{txt:"Doblat a "+b.label,conf:null,mode:"desdoblament"};
+    return{txt:"Classe "+b.label,conf:"Deixa sol el grup "+b.label+" ("+b.subject+(b.room?", aula "+b.room:"")+")"};
+  }
+  return{txt:(b.label||b.subject).replace(/^\./,""),conf:"Deixa l'activitat "+(b.label||b.subject).replace(/^\./,"")};
+}
+function coverCount(tid){return S.assigns.filter(x=>x.coverId===tid&&isCover(x.mode)).length}
+function edgeSide(t,day,key){const idx=S.slots.findIndex(s=>s.key===key);const act=S.slots.map((s,i)=>blockAt(t,day,s.key)?i:-1).filter(i=>i>=0);if(!act.length)return null;if(idx===act[0]-1)return"abans";if(idx===act[act.length-1]+1)return"després";return null}
+function lastCover(tid){const d=S.assigns.filter(x=>x.coverId===tid&&isCover(x.mode)).map(x=>x.date).sort();return d[d.length-1]||""}
+function teachesGroup(t,g){return t.blocks.some(b=>kindOf(b)==="classe"&&norm(b.label)===norm(g))}
+function cycleOf(g){return norm(g).split("-")[0]}
+function teachesCycle(t,c){return !!c&&t.blocks.some(b=>kindOf(b)==="classe"&&cycleOf(b.label)===c)}
+
+function candidates(abs,key,block){
+  const day=weekday(abs.date);const absent=teacherById(abs.tid);const out=[];
+  for(const t of S.teachers){
+    if(t.id===abs.tid)continue;
+    if(absentAt(t.id,abs.date,key)||coveringAt(t.id,abs.date,key))continue;
+    const b=blockAt(t,day,key);if(!b){const side=edgeSide(t,day,key);if(side)out.push({t,mode:"ampliacio",b:null,side});continue}const k=kindOf(b);
+    if(k==="disponible"){out.push({t,mode:"disponible",b});continue}
+    if(k==="classe"&&b.co&&b.co.length){
+      const cos=b.co.map(resolveCode);
+      if(cos.some(c=>c&&c.id===abs.tid))continue; // és a la mateixa classe que l'absent
+      if(cos.some(c=>c&&absentAt(c.id,abs.date,key)))continue; // el company també falta
+      out.push({t,mode:"desdoblament",b});
+    }
+  }
+  const g=block.label,c=cycleOf(g);
+  out.forEach(o=>{o.grp=teachesGroup(o.t,g);o.cyc=teachesCycle(o.t,c);o.n=coverCount(o.t.id);o.score=({disponible:0,desdoblament:1000,ampliacio:2000}[o.mode])+o.n*10-(o.grp?5:0)-(o.cyc?2:0)});
+  out.sort((a,b)=>a.score-b.score||a.t.name.localeCompare(b.t.name));
+  return out;
+}
+
+/* ---------- Lectura de PDF (Untis) ---------- */
+if(window.pdfjsLib){pdfjsLib.GlobalWorkerOptions.workerSrc="../compartit/lib/pdf.worker.min.js"}
+async function parsePdf(file,log){
+  const buf=await file.arrayBuffer();
+  const doc=await pdfjsLib.getDocument({data:buf}).promise;
+  const res=[];
+  for(let p=1;p<=doc.numPages;p++){
+    try{const r=await parsePage(await doc.getPage(p));if(r){res.push(r);log(`  pàg. ${p}: ${r.name} — ${r.blocks.filter(b=>!b.empty).length} blocs`)}else log(`  pàg. ${p}: no sembla un horari, s'omet`)}
+    catch(e){log(`  pàg. ${p}: error de lectura (${e.message})`)}
+  }
+  return res;
+}
+function clusters(arr){const out=[];let s=null,p=null;for(const v of arr){if(s===null){s=p=v}else if(v===p+1){p=v}else{out.push([s,p]);s=p=v}}if(s!==null)out.push([s,p]);return out}
+async function parsePage(page){
+  const SC=2,vp=page.getViewport({scale:SC});
+  const W=Math.ceil(vp.width),H=Math.ceil(vp.height);
+  const cv=document.createElement("canvas");cv.width=W;cv.height=H;
+  const ctx=cv.getContext("2d",{willReadFrequently:true});ctx.fillStyle="#fff";ctx.fillRect(0,0,W,H);
+  await page.render({canvasContext:ctx,viewport:vp}).promise;
+  const px=ctx.getImageData(0,0,W,H).data;const L=new Uint8Array(W*H);
+  for(let i=0;i<W*H;i++)L[i]=(px[4*i]*299+px[4*i+1]*587+px[4*i+2]*114)/1000;
+  const tc=await page.getTextContent();
+  const items=tc.items.filter(it=>it.str&&it.str.trim()).map(it=>{const t=pdfjsLib.Util.transform(vp.transform,it.transform);const fh=Math.hypot(t[2],t[3]);const w=it.width*SC;return{s:it.str.trim(),x0:t[4],x1:t[4]+w,cx:t[4]+w/2,y0:t[5]-fh*.8,cy:t[5]-fh*.35,fh}});
+  const heads=items.filter(i=>DAYS.some(d=>norm(d)===norm(i.s)));
+  if(heads.length<3)return null;
+  const times=items.filter(i=>/^\d{1,2}:\d{2}$/.test(i.s));
+  if(!times.length)return null;
+  const hY=Math.min(...heads.map(h=>h.y0));
+  // nom: text més gran per sobre de la capçalera
+  const above=items.filter(i=>i.cy<hY-4);const maxF=Math.max(...above.map(i=>i.fh));
+  const nameIt=above.filter(i=>Math.abs(i.fh-maxF)<0.5).sort((a,b)=>a.x0-b.x0);
+  const name=nameIt.map(i=>i.s).join(" ").replace(/\s+/g," ").replace(/\s+,/g,",").trim();
+  const valid=(items.find(i=>/VALID/i.test(i.s)&&/\d\d\/\d\d\/\d\d/.test(i.s))||{}).s||"";
+  // línies verticals
+  const ya=Math.round(Math.min(...heads.map(h=>h.cy))),yb=Math.round(Math.max(...times.map(t=>t.cy)));
+  const vx=[];for(let x=0;x<W;x++){let d=0;for(let y=ya;y<=yb;y++)if(L[y*W+x]<110)d++;if(d/(yb-ya+1)>0.9)vx.push(x)}
+  const vb=clusters(vx).map(c=>(c[0]+c[1])/2);
+  const cols=[];for(let i=0;i+1<vb.length;i++){if(vb[i+1]-vb[i]>20)cols.push([vb[i],vb[i+1]])}
+  const inCol=(c,x)=>x>c[0]&&x<c[1];
+  const tCol=cols.find(c=>times.some(t=>inCol(c,t.cx)));if(!tCol)return null;
+  const hBorders=c=>{const xa=Math.ceil(c[0]+4),xb=Math.floor(c[1]-4),n=xb-xa+1;const ys=[];for(let y=Math.max(0,Math.floor(hY-40));y<H;y++){let d=0;const o=y*W;for(let x=xa;x<=xb;x++)if(L[o+x]<110)d++;if(d/n>0.9)ys.push(y)}return clusters(ys)};
+  const ints=c=>{const b=hBorders(c);const r=[];for(let i=0;i+1<b.length;i++){const a=b[i][1]+1,z=b[i+1][0]-1;if(z-a>8)r.push([a,z])}return r};
+  const slots=[];
+  for(const iv of ints(tCol)){const tt=times.filter(t=>inCol(tCol,t.cx)&&t.cy>iv[0]&&t.cy<iv[1]).sort((a,b)=>a.cy-b.cy);if(tt.length>=2)slots.push({key:tt[0].s,start:tt[0].s,end:tt[1].s,y0:iv[0],y1:iv[1],cy:(iv[0]+iv[1])/2})}
+  if(!slots.length)return null;
+  const dayCols=[];heads.forEach(h=>{const c=cols.find(c=>inCol(c,h.cx));const d=DAYS.findIndex(x=>norm(x)===norm(h.s));if(c&&d>=0)dayCols.push({d,c})});
+  const gridItems=items.filter(i=>dayCols.some(dc=>inCol(dc.c,i.cx))&&i.cy>slots[0].y0);
+  const minF=Math.min(...gridItems.map(i=>i.fh));const bigTh=minF*1.15;
+  const blocks=[];
+  for(const {d,c} of dayCols){
+    for(const iv of ints(c)){
+      const ss=slots.filter(s=>s.cy>iv[0]&&s.cy<iv[1]).map(s=>s.key);if(!ss.length)continue;
+      const its=gridItems.filter(i=>inCol(c,i.cx)&&i.cy>iv[0]&&i.cy<iv[1]);
+      // fons: gris (sense activitat) o blanc
+      const hist=new Map();const xa=Math.ceil(c[0]+3),xb=Math.floor(c[1]-3);
+      for(let y=iv[0]+2;y<iv[1]-2;y+=3)for(let x=xa;x<xb;x+=3){const v=L[y*W+x];if(v>150){const k=v>>3;hist.set(k,(hist.get(k)||0)+1)}}
+      let best=31,bc=-1;hist.forEach((n,k)=>{if(n>bc){bc=n;best=k}});
+      const grey=(best<<3)<240;
+      if(!its.length){blocks.push({day:d,slots:ss,empty:true,grey});continue}
+      const big=its.filter(i=>i.fh>=bigTh).sort((a,b)=>a.cy-b.cy||a.x0-b.x0);
+      const small=its.filter(i=>i.fh<bigTh);
+      let label="",subject="",room="",co=[];
+      if(big.length){
+        label=big.map(i=>i.s).join(" ");const ly=big[0].cy;
+        const up=small.filter(i=>i.cy<ly).sort((a,b)=>a.x0-b.x0);const dn=small.filter(i=>i.cy>ly).sort((a,b)=>a.cy-b.cy||a.x0-b.x0);
+        if(up.length){subject=up[0].s;room=up.slice(1).sort((a,b)=>a.cy-b.cy||a.x0-b.x0).map(i=>i.s).join(" ")}
+        co=dn.flatMap(i=>i.s.split(/\s+/)).filter(w=>/^[A-ZÀ-ÜÑÇ][A-ZÀ-ÜÑÇ_'·\-]{1,}$/i.test(w));
+      }else{
+        const srt=small.sort((a,b)=>a.cy-b.cy||a.x0-b.x0);subject=srt[0].s;room=srt.slice(1).map(i=>i.s).join(" ");
+      }
+      blocks.push({day:d,slots:ss,subject,room,label,co,empty:false,grey});
+    }
+  }
+  return{name,valid,slots:slots.map(({key,start,end})=>({key,start,end})),blocks};
+}
+function addParsed(list,fileName){
+  let n=0;
+  for(const r of list){
+    for(const s of r.slots)if(!S.slots.some(x=>x.key===s.key))S.slots.push(s);
+    const ex=S.teachers.find(t=>norm(t.name)===norm(r.name));
+    if(ex){ex.blocks=r.blocks;ex.valid=r.valid;ex.file=fileName}
+    else S.teachers.push({id:uid(),name:r.name,code:"",codeManual:false,blocks:r.blocks,valid:r.valid,file:fileName});
+    n++;
+  }
+  S.slots.sort((a,b)=>tmin(a.start)-tmin(b.start));
+  S.teachers.sort((a,b)=>a.name.localeCompare(b.name));
+  fixCodes();return n;
+}
+
+/* ---------- Dades d'exemple ---------- */
+function loadSample(){
+  const names=["GARRIGA SOLER, MARTA","ROVIRA PUIG, JORDI","FONT VIDAL, NÚRIA","SERRA COLL, PAU","MASÓ RIBAS, LAIA","CASALS BOSCH, ORIOL","PRAT FERRER, ANNA","VILA ROCA, MARC","SALA MIR, CLARA","BOSCH CANO, ARNAU"];
+  const st=["8:00","8:55","9:50","11:15","12:10","13:05","15:00","15:55","16:50","18:15","19:10","20:05"],en=["8:55","9:50","10:45","12:10","13:05","14:00","15:55","16:50","17:45","19:10","20:05","21:00"];
+  const groups=["TMA-1A","TMA-2A","EMV-1A","EMV-2A","TMB-1A"];const subj={"TMA":".TMA.14","EMV":".EMV.04","TMB":".TMB.15"};const rooms=["HANGAR 12","T_MOTOR","408","505","T_VEHI"];
+  let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  S={teachers:[],slots:st.map((s,i)=>({key:s,start:s,end:en[i]})),absences:[],assigns:[],settings:S.settings,sample:true};
+  names.forEach(n=>S.teachers.push({id:uid(),name:n,code:"",codeManual:false,blocks:[],valid:"Exemple",file:"exemple"}));
+  fixCodes();
+  S.teachers.forEach((t,ti)=>{
+    const morning=ti%3!==2;
+    for(let d=0;d<5;d++){
+      let i=0;const range=morning?[0,6]:[6,12];
+      for(let k=0;k<12;k++){if(k<range[0]||k>=range[1]){t.blocks.push({day:d,slots:[st[k]],empty:true,grey:true})}}
+      i=range[0];
+      while(i<range[1]){
+        const len=Math.min(range[1]-i,rnd()<.5?2:1);const ss=st.slice(i,i+len);const r=rnd();
+        if(r<.55){const g=groups[Math.floor(rnd()*groups.length)];const co=rnd()<.3?[S.teachers[(ti+1+Math.floor(rnd()*8))%names.length].code]:[];
+          t.blocks.push({day:d,slots:ss,subject:subj[g.split("-")[0]]+(50+Math.floor(rnd()*9)),room:rooms[Math.floor(rnd()*rooms.length)],label:g,co,empty:false,grey:false})}
+        else if(r<.85)t.blocks.push({day:d,slots:ss,subject:".DEDICACIÓ",room:"",label:rnd()<.7?".DEDICACIO_FP":".ALTRES_FP",co:[],empty:false,grey:false});
+        else if(r<.9)t.blocks.push({day:d,slots:ss,subject:"ED_FP",room:"",label:".REUNIONS_FP",co:[],empty:false,grey:false});
+        else t.blocks.push({day:d,slots:ss,empty:true,grey:true});
+        i+=len;
+      }
+    }
+  });
+  save();renderAll();toast("Exemple carregat");
+}
+
+/* ---------- Render: capçalera ---------- */
+function curDate(){return $("#fDate").value}
+function renderHeader(){
+  const w=weekday(curDate());const d=new Date(curDate()+"T12:00:00");
+  $("#dayName").textContent=w>=0?DAYS[w]:(isNaN(d)?"":"Cap de setmana");
+  $("#nReg").textContent=S.assigns.filter(a=>a.mode!=="sense").length;
+  $("#nProf").textContent=S.teachers.length;
+  $("#sampleBanner").hidden=!S.sample;
+}
+
+/* ---------- Render: cobertura ---------- */
+function renderAbsForm(){
+  const sel=$("#aTeacher");const v=sel.value;
+  sel.innerHTML=S.teachers.length?`<option value="">— Tria —</option>`+S.teachers.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join(""):`<option value="">Carrega primer els horaris</option>`;
+  if(S.teachers.some(t=>t.id===v))sel.value=v;
+  const t=teacherById(sel.value);const w=weekday(curDate());
+  const all=$("#aAll").checked;const box=$("#aSlots");box.hidden=all||!t;
+  if(t&&!all){box.innerHTML=S.slots.map(s=>{const b=w>=0?blockAt(t,w,s.key):null;const cl=b&&kindOf(b)==="classe";return`<label class="${cl?"cl":""}"><input type="checkbox" value="${esc(s.key)}" ${cl?"checked":""}> ${esc(s.start)}–${esc(s.end)}</label>`}).join("")}
+  let hint="";
+  if(w<0)hint="Tria una data entre dilluns i divendres.";
+  else if(t){const n=S.slots.filter(s=>{const b=blockAt(t,w,s.key);return b&&kindOf(b)==="classe"}).length;hint=`${DAYS[w]}: ${n} franges de classe amb grup.`+(all?"":" Les franges amb vora blava són de classe.")}
+  $("#aHint").textContent=hint;
+  $("#aAdd").disabled=!t||w<0;
+}
+function absNeeds(a){
+  const t=teacherById(a.tid);const w=weekday(a.date);if(!t||w<0)return[];
+  return S.slots.filter(s=>!a.slots||a.slots.includes(s.key)).map(s=>({s,b:blockAt(t,w,s.key)})).filter(x=>x.b&&kindOf(x.b)==="classe");
+}
+function absOthers(a){
+  const t=teacherById(a.tid);const w=weekday(a.date);if(!t||w<0)return[];
+  return S.slots.filter(s=>!a.slots||a.slots.includes(s.key)).map(s=>({s,b:blockAt(t,w,s.key)})).filter(x=>x.b&&kindOf(x.b)==="activitat");
+}
+const MODE_TXT={suspesa:"Classe suspesa",manual:"Manual amb interferència",disponible:"Hora disponible",desdoblament:"Desdoblament",ampliacio:"Fora d'horari (últim recurs)",doblada:"Queda el company de la doblada",sense:"Sense cobertura"};
+const expanded=new Set();
+function renderAbsList(){
+  const date=curDate();const list=S.absences.filter(a=>a.date===date);const el=$("#absList");
+  if(!S.teachers.length){el.innerHTML=`<div class="empty"><span>Per proposar cobertures cal carregar els horaris del professorat.</span><button onclick="goTab('prof')">Anar a Professorat</button></div>`;return}
+  if(!list.length){el.innerHTML=`<div class="empty"><span>No hi ha cap absència registrada per a aquesta data.</span><span class="small">Tria el professor/a absent i prem «Afegir absència». Veuràs, franja per franja, qui pot cobrir.</span></div>`;return}
+  el.innerHTML=list.map(a=>{
+    const t=teacherById(a.tid);const needs=absNeeds(a);const others=absOthers(a);
+    const done=needs.filter(n=>S.assigns.some(x=>x.absId===a.id&&x.slotKey===n.s.key)).length;
+    const st=!needs.length?`<span class="tag">Cap classe a cobrir</span>`:done===needs.length?`<span class="tag ok">Tot assignat ${done}/${needs.length}</span>`:`<span class="tag warn">Pendent ${needs.length-done}/${needs.length}</span>`;
+    const head=`<div class="abs-h"><span class="who">${esc(t?shortName(t):a.tname)}</span>${st}<span class="small">${a.slots?"Franges: "+a.slots.join(", "):"Tot el dia"}</span><span class="grow"></span><button data-act="txtabs" data-id="${a.id}">Copiar resum</button><button data-act="expabs" data-id="${a.id}">Exportar per a direcció</button><button class="danger" data-act="delabs" data-id="${a.id}">Treure absència</button></div>`;
+    const rows=needs.map(({s,b})=>slotRow(a,s,b)).join("");
+    const oth=others.length?`<div class="small" style="padding:8px 14px;border-top:1px solid var(--line)">Sense cobertura necessària: ${others.map(o=>`${esc(o.s.start)} ${esc(o.b.label||o.b.subject)}`).join(" · ")}</div>`:"";
+    return`<article class="abs">${head}${rows}${oth}</article>`;
+  }).join("");
+}
+function slotRow(a,s,b){
+  const as=S.assigns.find(x=>x.absId===a.id&&x.slotKey===s.key);
+  const time=`<div class="slot-t">${esc(s.start)}<br><span class="end">${esc(s.end)}</span></div>`;
+  const cls=`<div class="cls"><span class="grp">${esc(b.label)}</span><span class="mono">${esc(b.subject)}</span>${b.room?`<span class="small">Aula ${esc(b.room)}</span>`:""}${b.co&&b.co.length?`<span class="tag info">Doblada amb ${esc(b.co.map(coName).join(", "))}</span>`:""}</div>`;
+  if(as){
+    const cls2=as.mode==="sense"?"none":"done";
+    return`<div class="slot ${cls2}">${time}<div class="slot-b">${cls}<div class="result">${as.mode==="suspesa"?`<span class="tag info">Classe suspesa · ${as.susp==="última"?"última":"primera"} hora del grup</span><span class="small">Cal avisar el grup ${esc(as.group)}</span>`:as.mode==="sense"?`<span class="tag bad">Sense cobertura</span>`:`<span class="small">Cobreix</span><span class="nm">${esc(as.coverName)}</span><span class="tag ${as.mode==="disponible"?"ok":as.mode==="desdoblament"?"warn":as.mode==="ampliacio"||as.mode==="manual"?"bad":"info"}">${MODE_TXT[as.mode]}</span>`}${as.conflict?`<span class="tag bad">Interferència: ${esc(as.conflict)}</span>`:""}${as.note?`<span class="small">· ${esc(as.note)}</span>`:""}<span class="grow"></span><button class="ghost" data-act="undo" data-id="${as.id}">Desfer</button></div></div></div>`;
+  }
+  const cands=candidates(a,s.key,b);const k=a.id+"|"+s.key;const showAll=expanded.has(k);const shown=showAll?cands:cands.slice(0,5);
+  let dbl="";
+  if(b.co&&b.co.length){
+    const present=b.co.filter(c=>{const r=resolveCode(c);return!r||!absentAt(r.id,a.date,s.key)});
+    if(present.length)dbl=`<div class="notice"><div class="row"><span class="grow">La classe és doblada: <b>${esc(present.map(coName).join(", "))}</b> ja hi és. Pot no caldre ningú més.</span><button data-act="dbl" data-abs="${a.id}" data-slot="${esc(s.key)}" data-co="${esc(present[0])}">Queda ${esc(coName(present[0]))}</button></div></div>`;
+  }
+  const sp=suspendable(a,s.key,b);
+  if(sp){const G=groupDaySlots(b.label,weekday(a.date));const r=S.slots[G[0]],z=S.slots[G[G.length-1]];
+    dbl+=`<div class="notice"><div class="row"><span class="grow">${sp==="primera"?"És la primera hora de classe":"És l'última hora de classe"} de <b>${esc(b.label)}</b> avui (el grup té classe de ${esc(r.start)} a ${esc(z.end)}). Es pot suspendre: el grup ${sp==="primera"?"entra més tard":"plega abans"}.</span><button data-act="susp" data-abs="${a.id}" data-slot="${esc(s.key)}" data-sp="${sp}">Suspendre la classe</button></div></div>`}
+  const list=cands.length?`<div class="cands">${shown.map((c,i)=>`<div class="cand ${i===0?"top":""}"><div><div class="nm">${esc(shortName(c.t))} ${i===0?`<span class="tag prop">Proposta</span>`:""}</div><div class="meta">${c.mode==="disponible"?`<span class="tag ok">${esc(c.b.label.replace(/^\./,""))}</span>`:c.mode==="desdoblament"?`<span class="tag warn">Desdobla ${esc(c.b.label)} · queda ${esc(c.b.co.map(coName).join(", "))}</span>`:`<span class="tag bad">Últim recurs · fora d'horari, just ${c.side==="abans"?"abans de començar":"després d'acabar"}</span>`}${c.grp?`<span class="tag info">Coneix ${esc(b.label)}</span>`:c.cyc?`<span class="tag">Mateix cicle</span>`:""}<span class="tag">${c.n} cobert.${c.n?" · darrera "+fmtD(lastCover(c.t.id)):""}</span></div></div><button class="${i===0?"primary":""}" data-act="assign" data-abs="${a.id}" data-slot="${esc(s.key)}" data-tid="${c.t.id}" data-mode="${c.mode}">Assignar</button></div>`).join("")}</div>${cands.length>5?`<button class="ghost" data-act="more" data-k="${esc(k)}">${showAll?"Mostrar menys":`Mostrar tots (${cands.length})`}</button>`:""}`
+    :`<div class="notice warn">Ningú disponible en aquesta franja.</div>`;
+  return`<div class="slot pend">${time}<div class="slot-b">${cls}${dbl}${list}${manualPicker(a,s,k)}<div class="row"><input id="note-${esc(k)}" class="grow" placeholder="Observació (opcional): feina deixada, canvi d'aula…"><button class="ghost danger" data-act="none" data-abs="${a.id}" data-slot="${esc(s.key)}">Deixar sense cobertura</button></div></div></div>`;
+}
+function groupDaySlots(label,day){const out=new Set();S.teachers.forEach(t=>t.blocks.forEach(b=>{if(b.day===day&&kindOf(b)==="classe"&&norm(b.label)===norm(label))b.slots.forEach(k=>out.add(S.slots.findIndex(s=>s.key===k)))}));return[...out].filter(i=>i>=0).sort((x,y)=>x-y)}
+function suspendable(a,key,b){
+  const day=weekday(a.date);const G=groupDaySlots(b.label,day);const idx=S.slots.findIndex(s=>s.key===key);if(!G.includes(idx))return null;
+  if(idx===G[0])return"primera";
+  if(idx===G[G.length-1])return"última";
+  return null;
+}
+function manualPicker(a,s,k){
+  const opts=S.teachers.filter(t=>t.id!==a.tid).map(t=>({t,si:situation(t,a.date,s.key)})).sort((x,y)=>(!!x.si.conf-!!y.si.conf)||x.t.name.localeCompare(y.t.name));
+  return`<details class="manual"><summary>Triar un altre professor</summary><div class="row" style="margin-top:8px"><select id="man-${esc(k)}" class="grow" aria-label="Altre professor">${opts.map(o=>`<option value="${o.t.id}">${esc(shortName(o.t))} — ${esc(o.si.txt)}${o.si.conf?" · INTERFERÈNCIA":""}</option>`).join("")}</select><button data-act="manual" data-abs="${a.id}" data-slot="${esc(s.key)}" data-k="${esc(k)}">Assignar</button></div><div class="small" id="manw-${esc(k)}"></div></details>`;
+}
+function fmtD(ds){if(!ds)return"";const [y,m,d]=ds.split("-");return`${d}/${m}`}
+function addAssign(absId,slotKey,coverId,mode,coverTok,conflict,susp){
+  const a=S.absences.find(x=>x.id===absId);if(!a)return;const t=teacherById(a.tid);const w=weekday(a.date);const b=blockAt(t,w,slotKey)||{};
+  const cov=coverId?teacherById(coverId):null;const s=slotByKey(slotKey);
+  const noteEl=document.getElementById("note-"+absId+"|"+slotKey);
+  S.assigns.push({id:uid(),absId,date:a.date,day:DAYS[w],slotKey,slot:s?`${s.start}-${s.end}`:slotKey,absentId:a.tid,absentName:t?t.name:a.tname,coverId:cov?cov.id:null,coverName:cov?shortName(cov):(coverTok?coName(coverTok):""),mode,group:b.label||"",subject:b.subject||"",room:b.room||"",note:noteEl?noteEl.value.trim():"",conflict:conflict||"",susp:susp||"",ts:new Date().toISOString()});
+  save();renderAll();toast(mode==="suspesa"?"Classe suspesa":mode==="sense"?"Franja marcada sense cobertura":`Assignat: ${cov?shortName(cov):coName(coverTok)}`);
+}
+
+/* ---------- Render: disponibilitat ---------- */
+function renderDisp(){
+  const g=$("#dGrid");if(!S.teachers.length){g.innerHTML=`<tr><td style="padding:20px;color:var(--muted)">Carrega els horaris per veure la disponibilitat.</td></tr>`;return}
+  const apply=$("#dApply").checked;const w0=weekday(curDate());
+  const mon=(()=>{const d=new Date(curDate()+"T12:00:00");const wd=(d.getDay()+6)%7;d.setDate(d.getDate()-wd);return d})();
+  const dateOf=di=>{const d=new Date(mon);d.setDate(d.getDate()+di);return d.toISOString().slice(0,10)};
+  let h=`<thead><tr><th class="t"></th>${DAYS.map((d,i)=>`<th class="${i===w0?"today":""}">${d}${apply?`<div class="small" style="font-family:var(--f-body);text-transform:none;letter-spacing:0">${fmtD(dateOf(i))}</div>`:""}</th>`).join("")}</tr></thead><tbody>`;
+  for(const s of S.slots){
+    h+=`<tr><th class="t">${esc(s.start)}<span>${esc(s.end)}</span></th>`;
+    for(let d=0;d<5;d++){
+      const ds=dateOf(d);const av=[],db=[];
+      for(const t of S.teachers){const b=blockAt(t,d,s.key);if(!b)continue;if(apply&&(absentAt(t.id,ds,s.key)||coveringAt(t.id,ds,s.key)))continue;const k=kindOf(b);if(k==="disponible")av.push(t);else if(k==="classe"&&b.co&&b.co.length)db.push(t)}
+      h+=`<td class="av ${av.length?"c-disp":""}"><div class="cnt">${av.length}</div><div class="names">${av.map(t=>esc(shortName(t))).join(", ")}</div>${db.length?`<div class="dbl">Doblats: ${db.map(t=>esc(shortName(t))).join(", ")}</div>`:""}</td>`;
+    }
+    h+=`</tr>`;
+  }
+  g.innerHTML=h+"</tbody>";
+}
+
+/* ---------- Render: registre ---------- */
+function filteredAssigns(){
+  const f=$("#rFrom").value,t=$("#rTo").value,q=norm($("#rQ").value);
+  return S.assigns.filter(a=>(!f||a.date>=f)&&(!t||a.date<=t)&&(!q||norm([a.absentName,a.coverName,a.group,a.subject,a.note].join(" ")).includes(q))).sort((a,b)=>b.date.localeCompare(a.date)||tmin(b.slotKey)-tmin(a.slotKey));
+}
+function renderReg(){
+  const rows=filteredAssigns();
+  const f=$("#rFrom").value,t=$("#rTo").value;
+  const inR=S.assigns.filter(a=>(!f||a.date>=f)&&(!t||a.date<=t)&&isCover(a.mode));
+  const cnt={};inR.forEach(a=>{const k=a.coverName;cnt[k]=cnt[k]||{n:0,d:0,s:0,e:0,m:0,last:""};cnt[k].n++;a.mode==="disponible"?cnt[k].d++:a.mode==="desdoblament"?cnt[k].s++:a.mode==="ampliacio"?cnt[k].e++:cnt[k].m++;if(a.date>cnt[k].last)cnt[k].last=a.date});
+  S.teachers.forEach(tt=>{const k=shortName(tt);cnt[k]=cnt[k]||{n:0,d:0,s:0,e:0,m:0,last:""}});
+  const sum=Object.entries(cnt).sort((a,b)=>b[1].n-a[1].n||a[0].localeCompare(b[0]));
+  $("#rSum").innerHTML=sum.length?`<thead><tr><th>Professor/a</th><th style="text-align:right">Total</th><th style="text-align:right">Disp.</th><th style="text-align:right">Desdobl.</th><th style="text-align:right">Fora hor.</th><th style="text-align:right" title="Hores disponibles + hores fora d'horari">Disp. + Fora</th><th style="text-align:right">Interf.</th><th>Darrera</th></tr></thead><tbody>${sum.map(([n,c])=>`<tr><td>${esc(n)}</td><td class="num"><b>${c.n}</b></td><td class="num">${c.d}</td><td class="num">${c.s}</td><td class="num">${c.e}</td><td class="num"><b>${c.d+c.e}</b></td><td class="num">${c.m}</td><td>${c.last?fmtD(c.last):"—"}</td></tr>`).join("")}</tbody>`:`<tbody><tr><td class="small">Sense dades.</td></tr></tbody>`;
+  $("#rTbl").innerHTML=rows.length?`<thead><tr><th>Data</th><th>Franja</th><th>Absent</th><th>Grup</th><th>Matèria</th><th>Cobreix</th><th>Modalitat</th><th>Observació</th><th></th></tr></thead><tbody>${rows.map(a=>`<tr><td data-l="Data" style="white-space:nowrap">${fmtD(a.date)}/${a.date.slice(2,4)} <span class="small">${esc((a.day||"").slice(0,2))}</span></td><td data-l="Franja" class="mono">${esc(a.slot)}</td><td data-l="Absent">${esc(a.absentName)}</td><td data-l="Grup"><b>${esc(a.group)}</b></td><td data-l="Matèria" class="mono">${esc(a.subject)}</td><td data-l="Cobreix">${esc(a.coverName||"—")}${a.imported?`<div class="small">importada</div>`:""}</td><td data-l="Modalitat"><span class="tag ${a.mode==="disponible"?"ok":a.mode==="desdoblament"?"warn":a.mode==="sense"||a.mode==="ampliacio"||a.mode==="manual"?"bad":"info"}">${MODE_TXT[a.mode]}${a.susp?" ("+esc(a.susp)+" hora)":""}</span>${a.conflict?`<div class="small" style="color:var(--bad);margin-top:3px">${esc(a.conflict)}</div>`:""}</td><td data-l="Observació" class="small">${esc(a.note)}</td><td data-l=""><button class="danger" data-act="delreg" data-id="${a.id}">Esborrar</button></td></tr>`).join("")}</tbody>`:`<tbody><tr><td style="padding:18px;color:var(--muted)">Encara no hi ha cobertures registrades${$("#rQ").value||f||t?" amb aquest filtre":""}.</td></tr></tbody>`;
+}
+
+/* ---------- Render: professorat ---------- */
+let viewing=null;
+function renderProf(){
+  $("#pEmpty").hidden=!!S.teachers.length;$("#pHas").hidden=!S.teachers.length;
+  $("#sKeys").value=S.settings.availKeys.join(", ");
+  $("#pTbl").innerHTML=`<thead><tr><th>Professor/a</th><th>Codi</th><th style="text-align:right">Classe</th><th style="text-align:right">Disponibles</th><th style="text-align:right">Doblades</th><th>Vigència</th><th></th></tr></thead><tbody>${S.teachers.map(t=>{
+    const cnt=k=>t.blocks.filter(b=>kindOf(b)===k).reduce((n,b)=>n+b.slots.length,0);
+    const dbl=t.blocks.filter(b=>kindOf(b)==="classe"&&b.co&&b.co.length).reduce((n,b)=>n+b.slots.length,0);
+    return`<tr><td><b>${esc(t.name)}</b></td><td><input class="mono" style="width:120px" value="${esc(t.code)}" data-act="code" data-id="${t.id}" aria-label="Codi de ${esc(t.name)}"></td><td class="num">${cnt("classe")}</td><td class="num">${cnt("disponible")}</td><td class="num">${dbl}</td><td class="small">${esc((t.valid||"").replace(/VALID A PARTIR DEL/i,"des del"))}</td><td style="white-space:nowrap"><button data-act="view" data-id="${t.id}">${viewing===t.id?"Amagar":"Veure horari"}</button> <button class="danger" data-act="delt" data-id="${t.id}">Eliminar</button></td></tr>`}).join("")}</tbody>`;
+  const v=teacherById(viewing);const pv=$("#pView");pv.hidden=!v;
+  if(v){
+    let h=`<div class="row" style="margin-bottom:10px"><h3 class="grow">${esc(v.name)}</h3><span class="tag ok">Disponible</span><span class="tag">Classe</span><span class="tag info">Altra activitat</span></div><div class="gridwrap"><table class="grid"><thead><tr><th class="t"></th>${DAYS.map(d=>`<th>${d}</th>`).join("")}</tr></thead><tbody>`;
+    const skip=new Set();
+    S.slots.forEach((s,si)=>{h+=`<tr><th class="t">${esc(s.start)}<span>${esc(s.end)}</span></th>`;
+      for(let d=0;d<5;d++){if(skip.has(d+"|"+s.key))continue;const b=v.blocks.find(b=>b.day===d&&b.slots[0]===s.key);
+        if(!b){const cov=v.blocks.find(b=>b.day===d&&b.slots.includes(s.key));if(!cov)h+=`<td class="c-buit"></td>`;continue}
+        b.slots.slice(1).forEach(k=>skip.add(d+"|"+k));const k=kindOf(b);const rs=b.slots.length;
+        h+=`<td rowspan="${rs}" class="${b.empty?"c-buit":k==="disponible"?"c-disp":k==="activitat"?"c-act":""}">${b.empty?"":`<div class="blk"><div class="sub"><span>${esc(b.subject)}</span><span>${esc(b.room)}</span></div><div class="lab">${esc(b.label)}</div>${b.co&&b.co.length?`<div class="co">${esc(b.co.join(" "))}</div>`:""}</div>`}</td>`}
+      h+=`</tr>`});
+    pv.innerHTML=h+`</tbody></table></div><p class="small" style="margin-top:8px">Compara-ho amb el PDF. Si alguna casella no coincideix, avisa'm per ajustar la lectura.</p>`;
+  }
+}
+
+function renderAll(){renderHeader();renderAbsForm();renderAbsList();renderDisp();renderReg();renderProf();renderStore()}
+
+/* ---------- Exportació ---------- */
+async function offerFile(filename,text,title){
+  try{const dl=window.claude&&window.claude.use?await window.claude.use("downloads"):null;
+    if(dl){await dl.save({filename,data:text});toast("Fitxer preparat");return}}
+  catch(e){if(e&&e.code==="declined")return}
+  try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"text/plain;charset=utf-8"}));a.download=filename;document.body.appendChild(a);a.click();a.remove();toast("Descarregant "+filename)}
+  catch(e){}
+  showOut(title+" — "+filename,"No s'ha pogut descarregar el fitxer des d'aquesta vista. Copia el contingut i desa'l en un fitxer amb aquest nom.",text);
+}
+function showOut(title,msg,text){$("#outTitle").textContent=title;$("#outMsg").textContent=msg;$("#outText").value=text;$("#outBox").hidden=false;$("#outBox").scrollIntoView({block:"start"})}
+const SUP_TYPE="coberturesFP.suplencia";
+function absExport(a){
+  const t=teacherById(a.tid);
+  const list=S.assigns.filter(x=>x.absId===a.id).map(x=>{const c=teacherById(x.coverId);return Object.assign({},x,{coverFull:c?c.name:""})});
+  return{type:SUP_TYPE,v:1,exportedAt:new Date().toISOString(),absence:{id:a.id,date:a.date,tname:t?t.name:a.tname,slots:a.slots},assigns:list,pending:absNeeds(a).filter(n=>!list.some(x=>x.slotKey===n.s.key)).map(n=>({slot:`${n.s.start}-${n.s.end}`,group:n.b.label,subject:n.b.subject}))};
+}
+function absSummary(a){
+  const d=absExport(a);const w=weekday(a.date);const [y,m,dd]=a.date.split("-");
+  const rows=S.slots.map(s=>{const x=d.assigns.find(x=>x.slotKey===s.key);if(x)return`${x.slot}  ${x.group} (${x.subject}): ${x.mode==="suspesa"?"classe suspesa ("+x.susp+" hora del grup)":x.mode==="sense"?"SENSE COBERTURA":"cobreix "+x.coverName+" — "+MODE_TXT[x.mode]}${x.conflict?" · Interferència: "+x.conflict:""}${x.note?" · "+x.note:""}`;const p=d.pending.find(p=>p.slot.startsWith(s.start+"-"));return p?`${p.slot}  ${p.group} (${p.subject}): PENDENT`:null}).filter(Boolean);
+  return`Suplència · ${d.absence.tname} · ${w>=0?DAYS[w]:""} ${dd}/${m}/${y}\n`+(rows.length?rows.join("\n"):"Sense classes a cobrir.");
+}
+async function exportAbs(a){
+  const d=absExport(a);const sur=norm(d.absence.tname.split(",")[0]).replace(/[^A-Z0-9]+/g,"_");
+  if(d.pending.length)toast(`Atenció: ${d.pending.length} franges encara pendents`);
+  await offerFile(`suplencia_${a.date}_${sur}.json`,JSON.stringify(d,null,1),"Suplència per a direcció");
+}
+function importSup(d){
+  if(!d||d.type!==SUP_TYPE||!d.absence)throw new Error("format");
+  const ab=d.absence;const lt=S.teachers.find(t=>norm(t.name)===norm(ab.tname));
+  let a=S.absences.find(x=>x.date===ab.date&&norm(x.tname||(teacherById(x.tid)||{}).name)===norm(ab.tname));
+  if(!a){a={id:ab.id||uid(),date:ab.date,tid:lt?lt.id:null,tname:ab.tname,slots:ab.slots};if(S.absences.some(x=>x.id===a.id))a.id=uid();S.absences.push(a)}
+  else if(a.slots&&ab.slots)a.slots=[...new Set(a.slots.concat(ab.slots))];else a.slots=null;
+  let n=0;
+  for(const x of d.assigns||[]){
+    S.assigns=S.assigns.filter(y=>!(y.id===x.id||(y.absId===a.id&&y.slotKey===x.slotKey)));
+    const cv=x.coverFull?S.teachers.find(t=>norm(t.name)===norm(x.coverFull)):null;
+    const r=Object.assign({},x,{absId:a.id,absentId:a.tid,coverId:cv?cv.id:null,imported:new Date().toISOString()});delete r.coverFull;
+    S.assigns.push(r);n++;
+  }
+  return{who:ab.tname,date:ab.date,n,pending:(d.pending||[]).length};
+}
+function csvCell(v){v=String(v??"");return/[;"\n]/.test(v)?`"${v.replace(/"/g,'""')}"`:v}
+function exportCsv(){
+  const rows=filteredAssigns();const hdr=["Data","Dia","Franja","Absent","Grup","Matèria","Aula","Cobreix","Modalitat","Interferència","Observació","Registrat"];
+  const lines=[hdr.join(";")].concat(rows.map(a=>[a.date,a.day,a.slot,a.absentName,a.group,a.subject,a.room,a.coverName,MODE_TXT[a.mode]+(a.susp?" ("+a.susp+" hora)":""),a.conflict||"",a.note,a.ts.replace("T"," ").slice(0,16)].map(csvCell).join(";")));
+  offerFile(`cobertures_${curDate()}.csv`,"﻿"+lines.join("\r\n"),"Registre CSV");
+}
+
+/* ---------- Esdeveniments ---------- */
+function goTab(id,silent){document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===id));["cob","disp","reg","prof"].forEach(k=>$("#p-"+k).hidden=k!==id);if(!silent)window.scrollTo(0,0)}
+$("#tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-tab]");if(b)goTab(b.dataset.tab)});
+$("#fDate").addEventListener("change",renderAll);
+$("#aTeacher").addEventListener("change",renderAbsForm);
+$("#aAll").addEventListener("change",renderAbsForm);
+$("#aAdd").addEventListener("click",()=>{
+  const t=teacherById($("#aTeacher").value);const date=curDate();if(!t||weekday(date)<0)return;
+  let slots=null;if(!$("#aAll").checked){slots=[...document.querySelectorAll("#aSlots input:checked")].map(i=>i.value);if(!slots.length){toast("Marca almenys una franja");return}}
+  if(S.absences.some(a=>a.date===date&&a.tid===t.id)){toast("Aquest professor ja té una absència en aquesta data");return}
+  S.absences.push({id:uid(),date,tid:t.id,tname:t.name,slots});$("#aTeacher").value="";save();renderAll();
+});
+const armed=new Map();
+function armOr(btn,fn){const k=btn.dataset.act+btn.dataset.id;if(armed.has(k)){armed.delete(k);fn();return}armed.set(k,1);btn.classList.add("armed");const old=btn.textContent;btn.textContent="Confirmar";setTimeout(()=>{if(armed.has(k)){armed.delete(k);btn.classList.remove("armed");btn.textContent=old}},3500)}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button[data-act]");if(!b)return;const act=b.dataset.act;
+  if(act==="assign")addAssign(b.dataset.abs,b.dataset.slot,b.dataset.tid,b.dataset.mode);
+  else if(act==="dbl"){const r=resolveCode(b.dataset.co);addAssign(b.dataset.abs,b.dataset.slot,r?r.id:null,"doblada",b.dataset.co)}
+  else if(act==="manual"){const k=b.dataset.k;const sel=document.getElementById("man-"+k);const t=teacherById(sel&&sel.value);const a=S.absences.find(x=>x.id===b.dataset.abs);if(!t||!a)return;const si=situation(t,a.date,b.dataset.slot);addAssign(b.dataset.abs,b.dataset.slot,t.id,si.conf?"manual":si.mode,null,si.conf)}
+  else if(act==="expabs"){const a=S.absences.find(x=>x.id===b.dataset.id);if(a)exportAbs(a)}
+  else if(act==="txtabs"){const a=S.absences.find(x=>x.id===b.dataset.id);if(!a)return;const txt=absSummary(a);navigator.clipboard.writeText(txt).then(()=>toast("Resum copiat")).catch(()=>showOut("Resum de la suplència","Copia aquest text per enganxar-lo en un correu.",txt))}
+  else if(act==="susp")addAssign(b.dataset.abs,b.dataset.slot,null,"suspesa",null,"",b.dataset.sp)
+  else if(act==="none")addAssign(b.dataset.abs,b.dataset.slot,null,"sense");
+  else if(act==="undo"){S.assigns=S.assigns.filter(x=>x.id!==b.dataset.id);save();renderAll()}
+  else if(act==="more"){const k=b.dataset.k;expanded.has(k)?expanded.delete(k):expanded.add(k);renderAbsList()}
+  else if(act==="delabs")armOr(b,()=>{const id=b.dataset.id;const n=S.assigns.filter(x=>x.absId===id).length;S.absences=S.absences.filter(a=>a.id!==id);S.assigns=S.assigns.filter(x=>x.absId!==id);save();renderAll();toast(n?`Absència i ${n} assignacions eliminades`:"Absència eliminada")});
+  else if(act==="delreg")armOr(b,()=>{S.assigns=S.assigns.filter(x=>x.id!==b.dataset.id);save();renderAll()});
+  else if(act==="view"){viewing=viewing===b.dataset.id?null:b.dataset.id;renderProf()}
+  else if(act==="delt")armOr(b,()=>{S.teachers=S.teachers.filter(t=>t.id!==b.dataset.id);if(viewing===b.dataset.id)viewing=null;fixCodes();save();renderAll()});
+});
+document.addEventListener("change",e=>{const m=e.target.closest("select[id^='man-']");if(m){const k=m.id.slice(4);const [absId,key]=k.split("|");const a=S.absences.find(x=>x.id===absId);const t=teacherById(m.value);const w=document.getElementById("manw-"+k);if(a&&t&&w){const si=situation(t,a.date,key);w.innerHTML=si.conf?`<span style="color:var(--bad);font-weight:600">Interferència:</span> ${esc(si.conf)}. Quedarà registrada.`:`Sense interferència (${esc(si.txt)}).`}return}const i=e.target.closest("input[data-act=code]");if(!i)return;const t=teacherById(i.dataset.id);if(!t)return;const v=norm(i.value);if(v){t.code=v;t.codeManual=true}else{t.codeManual=false;fixCodes()}save();renderAll()});
+$("#dApply").addEventListener("change",renderDisp);
+["#rFrom","#rTo","#rQ"].forEach(s=>$(s).addEventListener("input",renderReg));
+$("#rCsv").addEventListener("click",exportCsv);
+$("#rImp").addEventListener("change",async e=>{const msgs=[];let ok=0;for(const f of e.target.files){try{const d=JSON.parse(await f.text());if(Array.isArray(d.teachers)){msgs.push(f.name+": és una còpia de seguretat completa; importa-la des de Professorat.");continue}const r=importSup(d);ok++;msgs.push(`${r.who} · ${fmtD(r.date)}: ${r.n} franges${r.pending?`, ${r.pending} pendents`:""}`)}catch(err){msgs.push(f.name+": no és un fitxer de suplència vàlid.")}}e.target.value="";if(ok){save();renderAll()}showOut(ok?`${ok} suplència(es) importada(es)`:"Cap suplència importada","Si una franja ja existia, s'ha substituït per la versió importada.",msgs.join("\n"))});
+$("#pSample").addEventListener("click",loadSample);
+$("#sSave").addEventListener("click",()=>{S.settings.availKeys=$("#sKeys").value.split(",").map(s=>s.trim()).filter(Boolean);save();renderAll();toast("Etiquetes desades")});
+$("#bExp").addEventListener("click",()=>offerFile(`cobertures_copia_${curDate()}.json`,JSON.stringify(S,null,1),"Còpia de seguretat"));
+$("#bImp").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.teachers))throw new Error("format");S=Object.assign({teachers:[],slots:[],absences:[],assigns:[],settings:{availKeys:["DEDICACIO_FP","ALTRES_FP"]},sample:false},d);save();renderAll();toast("Còpia importada")}catch(err){toast("El fitxer no és una còpia vàlida")}e.target.value=""});
+$("#bWipe").addEventListener("click",function(){armOr(this,()=>{S={teachers:[],slots:[],absences:[],assigns:[],settings:S.settings,sample:false};viewing=null;save();renderAll();toast("Dades esborrades")})});
+$("#outCopy").addEventListener("click",async()=>{const ta=$("#outText");try{await navigator.clipboard.writeText(ta.value);toast("Copiat")}catch(e){ta.focus();ta.select()}});
+$("#outClose").addEventListener("click",()=>$("#outBox").hidden=true);
+
+async function handleFiles(files){
+  const pdfs=[...files].filter(f=>/\.pdf$/i.test(f.name)||f.type==="application/pdf");if(!pdfs.length)return;
+  const log=$("#pLog");log.hidden=false;log.textContent="";const w=s=>{log.textContent+=s+"\n";log.scrollTop=log.scrollHeight};
+  if(!window.pdfjsLib){w("No s'ha pogut carregar el lector de PDF. Comprova la connexió i torna-ho a provar.");return}
+  if(S.sample){S={teachers:[],slots:[],absences:[],assigns:[],settings:S.settings,sample:false};w("S'han esborrat les dades d'exemple.")}
+  let total=0;
+  for(const f of pdfs){w(f.name);try{const r=await parsePdf(f,w);total+=addParsed(r,f.name)}catch(e){w("  error: "+e.message)}}
+  w(`Fet: ${total} horaris carregats.`);save();renderAll();toast(`${total} horaris carregats`);
+}
+$("#fPdf").addEventListener("change",e=>{handleFiles(e.target.files);e.target.value=""});
+const drop=$("#drop");
+["dragenter","dragover"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("over")}));
+["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("over")}));
+drop.addEventListener("drop",e=>handleFiles(e.dataTransfer.files));
+
+(function init(){
+  load();
+  const d=new Date();$("#fDate").value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+  renderAll();
+  if(!S.teachers.length)goTab("prof",true);
+})();
+</script>
