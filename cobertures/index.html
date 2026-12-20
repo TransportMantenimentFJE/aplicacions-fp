@@ -5,6 +5,7 @@
 <title>Suplències FP</title>
 <link rel="stylesheet" href="../compartit/estil.css">
 <script src="../compartit/barra.js"></script>
+<script src="../compartit/departaments.js"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <meta name="theme-color" content="#6759a2">
 <meta name="robots" content="noindex, nofollow">
@@ -331,9 +332,10 @@ textarea.out{width:100%;min-height:140px;font-family:var(--f-mono);font-size:11.
     <div class="cols2">
       <div class="box" style="display:flex;flex-direction:column;gap:8px">
         <div class="eyebrow">Departaments</div>
-        <label for="dList" class="small">Un departament per línia: el nom, dos punts i el principi dels codis de grup que li corresponen, separats per comes (ex. <span class="mono">Automoció: EMV, AUT</span>). Cada professor va al departament on fa més hores de classe; a la taula es pot canviar a mà i afegir-n'hi un segon. Els que es posen a Direcció a mà hi queden encara que no hi facin classe.</label>
+        <label for="dList" class="small">Un departament per línia: el nom, dos punts i el principi dels codis de grup que li corresponen, separats per comes (ex. <span class="mono">Automoció: EMV, AUT</span>). Cada professor va al departament on fa més hores de classe; a la taula es pot canviar a mà i afegir-n'hi un segon. Els que es posen a Direcció a mà hi queden encara que no hi facin classe. Aquesta llista és comuna a tota la web: Programacions també la fa servir.</label>
         <textarea id="dList" rows="6" class="mono"></textarea>
-        <div class="row"><button id="dSave">Desar departaments</button></div>
+        <div class="small" id="dState"></div>
+        <div class="row"><button id="dSave">Desar departaments</button><button id="dReset" data-id="dreset" hidden>Tornar a la llista de partida</button></div>
       </div>
       <div class="box" style="display:flex;flex-direction:column;gap:8px">
         <div class="eyebrow">Hores disponibles</div>
@@ -372,20 +374,15 @@ let S={teachers:[],slots:[],absences:[],assigns:[],settings:{availKeys:["DEDICAC
 let storageOK=true;
 function load(){try{const raw=localStorage.getItem(LS_KEY);if(raw){const d=JSON.parse(raw);S=Object.assign(S,d);}}catch(e){storageOK=false}ensureDepts()}
 /* Departaments: nom i principi dels codis de grup que li corresponen (TMA-1A -> TMA). Un professor pot tenir un segon departament (a mà). */
-const DEPTS_DEF=[
-  {name:"Automoció",codes:["EMV","AUT"]},
-  {name:"Aeronàutica",codes:["TMA"]},
-  {name:"Informàtica",codes:["3D","ASIX","CIB","DAM","DAW","IABD","SMX"]},
-  {name:"Fred",codes:["IFC","MIT"]},
-  {name:"Electricitat",codes:["ARI","ER","IEA","MECA"]},
-  {name:"Sanitat GM",codes:["CAI","ESA"]},
-  {name:"Sanitat GS",codes:["APC","IDMN","LAB"]},
-  {name:"Màrqueting",codes:["COM","MIP"]},
-  {name:"Audiologia",codes:["AUD"]},
-  {name:"Direcció",codes:["FPB","PFI-AUTOMOCIÓ","PFI-FONTANERIA"]}
-];
+/* La llista de partida és comuna a tota la web: ../compartit/departaments.js (FP_DEPTS) */
+const DEPTS_DEF=window.FP_DEPTS?FP_DEPTS.partida():[];
 const DIR="Direcció";
-function ensureDepts(){if(!S.settings)S.settings={availKeys:["DEDICACIO_FP","ALTRES_FP"]};if(!Array.isArray(S.settings.depts))S.settings.depts=DEPTS_DEF.map(d=>({name:d.name,codes:d.codes.slice()}))}
+function ensureDepts(){if(!S.settings)S.settings={availKeys:["DEDICACIO_FP","ALTRES_FP"]};
+  if(window.FP_DEPTS){
+    /* Un sol cop: si aquest navegador tenia una llista pròpia de Suplències, passa a ser la comuna */
+    if(!S.settings.deptsComu){if(Array.isArray(S.settings.depts)&&!FP_DEPTS.modificada())FP_DEPTS.desa(S.settings.depts);S.settings.deptsComu=true}
+    S.settings.depts=FP_DEPTS.llegeix();
+  }else if(!Array.isArray(S.settings.depts))S.settings.depts=DEPTS_DEF.map(d=>({name:d.name,codes:d.codes.slice()}))}
 /* Millora 3: recordatori de còpia de seguretat (cada 7 dies amb canvis) */
 const BK_DIES=7;let bkLater=false;
 function renderBackup(){const el=$("#bkBanner");if(!el)return;const st=S.settings||{};const has=S.teachers.length&&!S.sample;
@@ -813,6 +810,7 @@ function deptSelect(t){const au=autoDept(t);const names=deptNames();if(t.deptMan
 function dept2Select(t){const names=deptNames();if(t.dept2&&!names.includes(t.dept2))names.push(t.dept2);
   return`<select data-act="dept2" data-id="${t.id}" aria-label="Segon departament de ${esc(t.name)}"><option value="">Segon: cap</option>${names.map(n=>`<option value="${esc(n)}"${t.dept2===n?" selected":""}>Segon: ${esc(n)}</option>`).join("")}</select>`}
 function renderDepts(){
+  if($("#dState")){const m=window.FP_DEPTS&&FP_DEPTS.modificada();$("#dState").textContent=m?"Llista modificada en aquest navegador. Als altres ordinadors i mòbils hi ha la llista de partida.":"Llista de partida de la web.";$("#dReset").hidden=!m}
   if(document.activeElement!==$("#dList"))$("#dList").value=(S.settings.depts||[]).map(d=>d.name+": "+d.codes.join(", ")).join("\n");
   const cnt={};S.teachers.forEach(t=>{const ds=deptsOf(t);(ds.length?ds:[""]).forEach(d=>cnt[d]=(cnt[d]||0)+1)});
   const names=deptNames();Object.keys(cnt).forEach(n=>{if(n&&!names.includes(n))names.push(n)});
@@ -912,10 +910,11 @@ $("#dApply").addEventListener("change",renderDisp);
 $("#rCsv").addEventListener("click",exportCsv);
 $("#rImp").addEventListener("change",async e=>{const msgs=[];let ok=0;for(const f of e.target.files){try{const d=JSON.parse(await f.text());if(Array.isArray(d.teachers)){msgs.push(f.name+": és una còpia de seguretat completa; importa-la des de Professorat.");continue}const r=importSup(d);ok++;msgs.push(`${r.who} · ${fmtD(r.date)}: ${r.n} franges${r.pending?`, ${r.pending} pendents`:""}`)}catch(err){msgs.push(f.name+": no és un fitxer de suplència vàlid.")}}e.target.value="";if(ok){save();renderAll()}showOut(ok?`${ok} suplència(es) importada(es)`:"Cap suplència importada","Si una franja ja existia, s'ha substituït per la versió importada.",msgs.join("\n"))});
 $("#pSample").addEventListener("click",loadSample);
-$("#dSave").addEventListener("click",()=>{const out=[];$("#dList").value.split("\n").forEach(l=>{const i=l.indexOf(":");const name=(i<0?l:l.slice(0,i)).trim();if(!name)return;const codes=i<0?[]:l.slice(i+1).split(/[,;\s]+/).map(c=>c.trim()).filter(Boolean);const ex=out.find(d=>d.name===name);if(ex)ex.codes.push(...codes);else out.push({name,codes})});S.settings.depts=out;save();renderAll();toast("Departaments desats")});
+$("#dSave").addEventListener("click",()=>{const out=[];$("#dList").value.split("\n").forEach(l=>{const i=l.indexOf(":");const name=(i<0?l:l.slice(0,i)).trim();if(!name)return;const codes=i<0?[]:l.slice(i+1).split(/[,;\s]+/).map(c=>c.trim()).filter(Boolean);const ex=out.find(d=>d.name===name);if(ex)ex.codes.push(...codes);else out.push({name,codes})});if(window.FP_DEPTS)FP_DEPTS.desa(out);S.settings.depts=window.FP_DEPTS?FP_DEPTS.llegeix():out;save();renderAll();toast("Departaments desats per a tota la web")});
+$("#dReset").addEventListener("click",function(){armOr(this,()=>{if(window.FP_DEPTS){FP_DEPTS.restaura();S.settings.depts=FP_DEPTS.llegeix()}save();renderAll();toast("Llista de partida recuperada")})});
 $("#sSave").addEventListener("click",()=>{S.settings.availKeys=$("#sKeys").value.split(",").map(s=>s.trim()).filter(Boolean);save();renderAll();toast("Etiquetes desades")});
 $("#bExp").addEventListener("click",backupNow);
-$("#bImp").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.teachers))throw new Error("format");const prevDepts=S.settings&&S.settings.depts;S=Object.assign({teachers:[],slots:[],absences:[],assigns:[],settings:{availKeys:["DEDICACIO_FP","ALTRES_FP"]},sample:false},d);if(S.settings&&!Array.isArray(S.settings.depts)&&prevDepts)S.settings.depts=prevDepts;ensureDepts();save();renderAll();toast("Còpia importada")}catch(err){toast("El fitxer no és una còpia vàlida")}e.target.value=""});
+$("#bImp").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.teachers))throw new Error("format");const prevDepts=S.settings&&S.settings.depts;S=Object.assign({teachers:[],slots:[],absences:[],assigns:[],settings:{availKeys:["DEDICACIO_FP","ALTRES_FP"]},sample:false},d);if(window.FP_DEPTS&&S.settings&&Array.isArray(S.settings.depts))FP_DEPTS.desa(S.settings.depts);if(S.settings&&!Array.isArray(S.settings.depts)&&prevDepts)S.settings.depts=prevDepts;ensureDepts();save();renderAll();toast("Còpia importada")}catch(err){toast("El fitxer no és una còpia vàlida")}e.target.value=""});
 $("#bWipe").addEventListener("click",function(){armOr(this,()=>{S={teachers:[],slots:[],absences:[],assigns:[],settings:S.settings,sample:false};viewing=null;save();renderAll();toast("Dades esborrades")})});
 $("#outCopy").addEventListener("click",async()=>{const ta=$("#outText");try{await navigator.clipboard.writeText(ta.value);toast("Copiat")}catch(e){ta.focus();ta.select()}});
 $("#outClose").addEventListener("click",()=>$("#outBox").hidden=true);
