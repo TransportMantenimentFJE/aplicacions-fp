@@ -26,13 +26,16 @@
 .fpbar-logo{background:#fff;border-radius:4px;padding:4px 8px;display:inline-flex;line-height:0;box-shadow:0 0 0 1px var(--fp-line)}
 .fpbar-logo img{height:32px;width:auto}
 .fpbar-name{font-family:var(--fp-f-display);font-weight:700;font-size:18px;letter-spacing:.04em;text-transform:uppercase;line-height:1}
-.fpbar-nav{display:flex;gap:4px;flex-wrap:wrap;flex:1;justify-content:flex-end;align-items:center}
+.fpbar-nav{display:flex;gap:4px;flex-wrap:nowrap;flex:1;justify-content:flex-end;align-items:center;min-width:0}
 .fpbar-nav a,.fpbar-theme{font-family:var(--fp-f-body);font-size:14px;font-weight:600;color:var(--fp-muted);text-decoration:none;
   padding:7px 10px;border-radius:6px;border:1px solid transparent;background:none;cursor:pointer;line-height:1.2}
 .fpbar-nav a:hover,.fpbar-theme:hover{color:var(--fp-ink);background:var(--fp-sunk)}
 .fpbar-nav a[aria-current="page"]{color:var(--fp-action);background:var(--fp-soft)}
 .fpbar-nav a:focus-visible,.fpbar-theme:focus-visible,.fpbar-home:focus-visible{outline:2px solid var(--fp-action);outline-offset:2px}
 .fpbar-theme{border-color:var(--fp-line);font-weight:500}
+.fpbar-nav a,.fpbar-theme{white-space:nowrap}
+/* Tauleta i finestres mitjanes: sense el nom al costat del logo, perquè els enllaços càpiguen en una línia */
+@media (max-width:900px){.fpbar-name{display:none}.fpbar-in{gap:8px 10px}.fpbar-nav a{padding:7px 8px}}
 @media (max-width:640px){
   .fpbar-name{display:none}
   .fpbar-in{padding-top:6px;padding-bottom:4px;row-gap:4px}
