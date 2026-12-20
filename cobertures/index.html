@@ -409,15 +409,26 @@ function kindOf(b){
 }
 function blockAt(t,day,key){return t.blocks.find(b=>b.day===day&&b.slots.includes(key)&&!b.empty)||null}
 function splitName(name){const [sur,giv]=String(name).split(",");return{sur:(sur||"").trim(),giv:(giv||"").trim()}}
-function defaultCode(name){return norm(splitName(name).sur.split(/\s+/)[0]||name)}
+function defaultCode(name){const w=norm(splitName(name).sur).split(/\s+/).filter(Boolean);if(!w.length)return norm(name);
+  // Partícules ("De Cognom", "De la Cognom") s'enganxen amb "_" com fa Untis; màxim 10 lletres
+  const P=["DE","DEL","LA","LES","LOS","LAS","DA","DOS","VAN","VON","D'"];let i=0;while(i<w.length-1&&P.includes(w[i]))i++;
+  return w.slice(0,i+1).join("_").slice(0,10)}
 function fixCodes(){
   const groups={};S.teachers.forEach(t=>{if(!t.codeManual){t.code=defaultCode(t.name);(groups[t.code]=groups[t.code]||[]).push(t)}});
   Object.values(groups).forEach(g=>{if(g.length>1)g.forEach(t=>{t.code=t.code+"_"+norm(splitName(t.name).giv).charAt(0)})});
 }
-function resolveCode(tok){
-  const T=norm(tok);let m=S.teachers.find(t=>norm(t.code)===T);if(m)return m;
-  const [base,suf]=T.split("_");
-  const c=S.teachers.filter(t=>norm(splitName(t.name).sur.split(/\s+/)[0])===base&&(!suf||norm(splitName(t.name).giv).startsWith(suf)));
+/* Codi d'un company de classe doblada -> professor.
+   Untis retalla els codis a 10 lletres (COGNOMLLAR per COGNOMLLARG, COGNOMXXX_ per COGNOMXXX_A) i posa "_" entre paraules (DE_COGNOM).
+   Si n'hi ha més d'un que hi encaixa, es tria el que fa classe al mateix grup, dia i hora (blk). */
+const CODE_MAX=10;
+function codeVariants(t){const {sur,giv}=splitName(t.name);const w=norm(sur).split(/\s+/).filter(Boolean);const i=norm(giv).charAt(0);
+  const v=new Set([norm(t.code),w[0]||"",w.join("_"),w.join("")]);if(i){v.add((w[0]||"")+"_"+i);v.add(w.join("_")+"_"+i)}v.delete("");return[...v]}
+function sameClass(t,blk){return !!blk&&t.blocks.some(b=>b!==blk&&b.day===blk.day&&norm(b.label)===norm(blk.label)&&b.slots.some(k=>blk.slots.includes(k)))}
+function resolveCode(tok,blk){
+  const T=norm(tok).replace(/\s+/g,"_");if(!T)return null;const m=S.teachers.filter(t=>norm(t.code)===T);if(m.length===1)return m[0];
+  const cut=T.length>=CODE_MAX;const base=T.replace(/_+$/,"");
+  let c=S.teachers.filter(t=>codeVariants(t).some(v=>v===T||v===base||(cut&&v.startsWith(base))));
+  if(c.length>1&&blk){const f=c.filter(t=>!t.blocks.includes(blk)&&sameClass(t,blk));if(f.length)c=f}
   return c.length===1?c[0]:null;
 }
 function deptNames(){const n=(S.settings.depts||[]).map(d=>d.name);if(!n.some(x=>norm(x)===norm(DIR)))n.push(DIR);return n}
@@ -426,7 +437,7 @@ function autoDept(t){const h={};t.blocks.forEach(b=>{if(kindOf(b)!=="classe")ret
 function deptOf(t){return !t?"":t.deptManual?(t.dept||""):autoDept(t)}
 function deptsOf(t){if(!t)return[];const a=[deptOf(t),t.dept2||""].filter(Boolean);return[...new Set(a)]}
 function shareDept(t,u){const a=deptsOf(u);return !!a.length&&deptsOf(t).some(d=>a.includes(d))}
-function coName(tok){const t=resolveCode(tok);return t?shortName(t):tok}
+function coName(tok,blk){const t=resolveCode(tok,blk);return t?shortName(t):tok}
 function shortName(t){const {sur,giv}=splitName(t.name);const g=giv?giv.charAt(0)+giv.slice(1).toLowerCase():"";const s=sur.split(/\s+/).map(w=>w.charAt(0)+w.slice(1).toLowerCase()).join(" ");return g?`${g} ${s}`:s}
 function slotByKey(k){return S.slots.find(s=>s.key===k)}
 function weekday(ds){if(!ds)return-1;const d=new Date(ds+"T12:00:00");const w=d.getDay();return w>=1&&w<=5?w-1:-1}
@@ -443,7 +454,7 @@ function situation(t,date,key){
   const k=kindOf(b);
   if(k==="disponible")return{txt:b.label.replace(/^\./,""),conf:null,mode:"disponible"};
   if(k==="classe"){
-    const cos=(b.co||[]).filter(c=>{const r=resolveCode(c);return!r||!absentAt(r.id,date,key)});
+    const cos=(b.co||[]).filter(c=>{const r=resolveCode(c,b);return!r||!absentAt(r.id,date,key)});
     if(cos.length)return{txt:"Doblat a "+b.label,conf:null,mode:"desdoblament"};
     return{txt:"Classe "+b.label,conf:"Deixa sol el grup "+b.label+" ("+b.subject+(b.room?", aula "+b.room:"")+")"};
   }
@@ -464,7 +475,7 @@ function candidates(abs,key,block){
     const b=blockAt(t,day,key);if(!b){const side=edgeSide(t,day,key);if(side)out.push({t,mode:"ampliacio",b:null,side});continue}const k=kindOf(b);
     if(k==="disponible"){out.push({t,mode:"disponible",b});continue}
     if(k==="classe"&&b.co&&b.co.length){
-      const cos=b.co.map(resolveCode);
+      const cos=b.co.map(c=>resolveCode(c,b));
       if(cos.some(c=>c&&c.id===abs.tid))continue; // és a la mateixa classe que l'absent
       if(cos.some(c=>c&&absentAt(c.id,abs.date,key)))continue; // el company també falta
       out.push({t,mode:"desdoblament",b});
@@ -672,7 +683,7 @@ function renderAbsList(){
 function slotRow(a,s,b){
   const as=S.assigns.find(x=>x.absId===a.id&&x.slotKey===s.key);
   const time=`<div class="slot-t">${esc(s.start)}<br><span class="end">${esc(s.end)}</span></div>`;
-  const cls=`<div class="cls"><span class="grp">${esc(b.label)}</span><span class="mono">${esc(b.subject)}</span>${b.room?`<span class="small">Aula ${esc(b.room)}</span>`:""}${b.co&&b.co.length?`<span class="tag info">Doblada amb ${esc(b.co.map(coName).join(", "))}</span>`:""}</div>`;
+  const cls=`<div class="cls"><span class="grp">${esc(b.label)}</span><span class="mono">${esc(b.subject)}</span>${b.room?`<span class="small">Aula ${esc(b.room)}</span>`:""}${b.co&&b.co.length?`<span class="tag info">Doblada amb ${esc(b.co.map(c=>coName(c,b)).join(", "))}</span>`:""}</div>`;
   if(as){
     const cls2=as.mode==="sense"?"none":"done";
     return`<div class="slot ${cls2}">${time}<div class="slot-b">${cls}<div class="result">${as.mode==="suspesa"?`<span class="tag info">Classe suspesa · ${as.susp==="última"?"última":"primera"} hora del grup</span><span class="small">Cal avisar el grup ${esc(as.group)}</span>`:as.mode==="sense"?`<span class="tag bad">Sense cobertura</span>`:`<span class="small">Cobreix</span><span class="nm">${esc(as.coverName)}</span><span class="tag ${as.mode==="disponible"?"ok":as.mode==="desdoblament"?"warn":as.mode==="ampliacio"||as.mode==="manual"?"bad":"info"}">${MODE_TXT[as.mode]}</span>`}${as.conflict?`<span class="tag bad">Interferència: ${esc(as.conflict)}</span>`:""}${as.note?`<span class="small">· ${esc(as.note)}</span>`:""}<span class="grow"></span><button class="ghost" data-act="undo" data-id="${as.id}">Desfer</button></div></div></div>`;
@@ -680,19 +691,19 @@ function slotRow(a,s,b){
   const cands=candidates(a,s.key,b);const k=a.id+"|"+s.key;const showAll=expanded.has(k);const shown=showAll?cands:cands.slice(0,5);
   let dbl="";
   if(b.co&&b.co.length){
-    const present=b.co.filter(c=>{const r=resolveCode(c);return!r||!absentAt(r.id,a.date,s.key)});
-    if(present.length)dbl=`<div class="notice"><div class="row"><span class="grow">La classe és doblada: <b>${esc(present.map(coName).join(", "))}</b> ja hi és. Pot no caldre ningú més.</span><button data-act="dbl" data-abs="${a.id}" data-slot="${esc(s.key)}" data-co="${esc(present[0])}">Queda ${esc(coName(present[0]))}</button></div></div>`;
+    const present=b.co.filter(c=>{const r=resolveCode(c,b);return!r||!absentAt(r.id,a.date,s.key)});
+    if(present.length)dbl=`<div class="notice"><div class="row"><span class="grow">La classe és doblada: <b>${esc(present.map(c=>coName(c,b)).join(", "))}</b> ${present.length>1?"ja hi són":"ja hi és"}. Pot no caldre ningú més.</span><button data-act="dbl" data-abs="${a.id}" data-slot="${esc(s.key)}" data-co="${esc(present[0])}">Queda ${esc(coName(present[0],b))}</button></div></div>`;
   }
   const sp=suspendable(a,s.key,b);
   if(sp){const G=groupDaySlots(b.label,weekday(a.date));const r=S.slots[G[0]],z=S.slots[G[G.length-1]];
     const mc=missingCodes(b.label);
     dbl+=`<div class="notice"><div class="row"><span class="grow">${sp==="primera"?"És la primera hora de classe":"És l'última hora de classe"} de <b>${esc(b.label)}</b> avui (el grup té classe de ${esc(r.start)} a ${esc(z.end)}). Es pot suspendre: el grup ${sp==="primera"?"entra més tard":"plega abans"}.${mc.length?`<br><b>Atenció:</b> ${mc.length>1?"falten els horaris":"falta l'horari"} ${deNoms(mc.map(x=>x.code))}, que també ${mc.length>1?"fan":"fa"} classe a ${esc(b.label)}. Comprova que el grup no té classe amb ${mc.length>1?"ells":"aquest professor"} ${sp==="primera"?"abans":"després"}.`:""}</span><button data-act="susp" data-abs="${a.id}" data-slot="${esc(s.key)}" data-sp="${sp}">Suspendre la classe</button></div></div>`}
-  const list=cands.length?`<div class="cands">${shown.map((c,i)=>`<div class="cand ${i===0?"top":""}"><div><div class="nm">${esc(shortName(c.t))} ${i===0?`<span class="tag prop">Proposta</span>`:""}</div><div class="meta">${c.mode==="disponible"?`<span class="tag ok">${esc(c.b.label.replace(/^\./,""))}</span>`:c.mode==="desdoblament"?`<span class="tag warn">Desdobla ${esc(c.b.label)} · queda ${esc(c.b.co.map(coName).join(", "))}</span>`:`<span class="tag bad">Últim recurs · fora d'horari, just ${c.side==="abans"?"abans de començar":"després d'acabar"}</span>`}${c.dep?`<span class="tag info">Mateix departament</span>`:""}${c.grp?`<span class="tag info">Coneix ${esc(b.label)}</span>`:c.cyc?`<span class="tag">Mateix cicle</span>`:""}<span class="tag">${c.n} cobert.${c.n?" · darrera "+fmtD(lastCover(c.t.id)):""}</span></div></div><button class="${i===0?"primary":""}" data-act="assign" data-abs="${a.id}" data-slot="${esc(s.key)}" data-tid="${c.t.id}" data-mode="${c.mode}">Assignar</button></div>`).join("")}</div>${cands.length>5?`<button class="ghost" data-act="more" data-k="${esc(k)}">${showAll?"Mostrar menys":`Mostrar tots (${cands.length})`}</button>`:""}`
+  const list=cands.length?`<div class="cands">${shown.map((c,i)=>`<div class="cand ${i===0?"top":""}"><div><div class="nm">${esc(shortName(c.t))} ${i===0?`<span class="tag prop">Proposta</span>`:""}</div><div class="meta">${c.mode==="disponible"?`<span class="tag ok">${esc(c.b.label.replace(/^\./,""))}</span>`:c.mode==="desdoblament"?`<span class="tag warn">Desdobla ${esc(c.b.label)} · queda ${esc(c.b.co.map(x=>coName(x,c.b)).join(", "))}</span>`:`<span class="tag bad">Últim recurs · fora d'horari, just ${c.side==="abans"?"abans de començar":"després d'acabar"}</span>`}${c.dep?`<span class="tag info">Mateix departament</span>`:""}${c.grp?`<span class="tag info">Coneix ${esc(b.label)}</span>`:c.cyc?`<span class="tag">Mateix cicle</span>`:""}<span class="tag">${c.n} cobert.${c.n?" · darrera "+fmtD(lastCover(c.t.id)):""}</span></div></div><button class="${i===0?"primary":""}" data-act="assign" data-abs="${a.id}" data-slot="${esc(s.key)}" data-tid="${c.t.id}" data-mode="${c.mode}">Assignar</button></div>`).join("")}</div>${cands.length>5?`<button class="ghost" data-act="more" data-k="${esc(k)}">${showAll?"Mostrar menys":`Mostrar tots (${cands.length})`}</button>`:""}`
     :`<div class="notice warn">Ningú disponible en aquesta franja.</div>`;
   return`<div class="slot pend">${time}<div class="slot-b">${cls}${dbl}${list}${manualPicker(a,s,k)}<div class="row"><input id="note-${esc(k)}" class="grow" placeholder="Observació (opcional): feina deixada, canvi d'aula…"><button class="ghost danger" data-act="none" data-abs="${a.id}" data-slot="${esc(s.key)}">Deixar sense cobertura</button></div></div></div>`;
 }
 /* Millora 2: companys de classe doblada que no tenen l'horari carregat */
-function missingCodes(label){const m={};S.teachers.forEach(t=>t.blocks.forEach(b=>{if(kindOf(b)!=="classe"||!b.co||!b.co.length)return;if(label&&norm(b.label)!==norm(label))return;b.co.forEach(c=>{if(resolveCode(c))return;const k=norm(c);(m[k]=m[k]||new Set()).add(b.label)})}));return Object.entries(m).sort((a,b)=>a[0].localeCompare(b[0])).map(([code,g])=>({code,groups:[...g].sort()}))}
+function missingCodes(label){const m={};S.teachers.forEach(t=>t.blocks.forEach(b=>{if(kindOf(b)!=="classe"||!b.co||!b.co.length)return;if(label&&norm(b.label)!==norm(label))return;b.co.forEach(c=>{if(resolveCode(c,b))return;const k=norm(c);(m[k]=m[k]||new Set()).add(b.label)})}));return Object.entries(m).sort((a,b)=>a[0].localeCompare(b[0])).map(([code,g])=>({code,groups:[...g].sort()}))}
 function deNoms(l){const t=l.length>1?l.slice(0,-1).join(", ")+" i "+l[l.length-1]:l[0]||"";return(/^[AEIOUHÀÈÉÍÒÓÚ]/i.test(t)?"d'":"de ")+esc(t)}
 function groupDaySlots(label,day){const out=new Set();S.teachers.forEach(t=>t.blocks.forEach(b=>{if(b.day===day&&kindOf(b)==="classe"&&norm(b.label)===norm(label))b.slots.forEach(k=>out.add(S.slots.findIndex(s=>s.key===k)))}));return[...out].filter(i=>i>=0).sort((x,y)=>x-y)}
 function suspendable(a,key,b){
@@ -717,7 +728,7 @@ function addAssign(absId,slotKey,coverId,mode,coverTok,conflict,susp){
   const a=S.absences.find(x=>x.id===absId);if(!a)return;const t=teacherById(a.tid);const w=weekday(a.date);const b=blockAt(t,w,slotKey)||{};
   const cov=coverId?teacherById(coverId):null;const s=slotByKey(slotKey);
   const noteEl=document.getElementById("note-"+absId+"|"+slotKey);
-  const rec={id:uid(),absId,date:a.date,day:DAYS[w],slotKey,slot:s?`${s.start}-${s.end}`:slotKey,absentId:a.tid,absentName:t?t.name:a.tname,coverId:cov?cov.id:null,coverName:cov?shortName(cov):(coverTok?coName(coverTok):""),mode,group:b.label||"",subject:b.subject||"",room:b.room||"",note:[a.motius&&a.motius[slotKey]?"No és absent: "+a.motius[slotKey].charAt(0).toLowerCase()+a.motius[slotKey].slice(1):"",noteEl?noteEl.value.trim():""].filter(Boolean).join(". "),conflict:conflict||"",susp:susp||"",ts:new Date().toISOString()};
+  const rec={id:uid(),absId,date:a.date,day:DAYS[w],slotKey,slot:s?`${s.start}-${s.end}`:slotKey,absentId:a.tid,absentName:t?t.name:a.tname,coverId:cov?cov.id:null,coverName:cov?shortName(cov):(coverTok?coName(coverTok,b):""),mode,group:b.label||"",subject:b.subject||"",room:b.room||"",note:[a.motius&&a.motius[slotKey]?"No és absent: "+a.motius[slotKey].charAt(0).toLowerCase()+a.motius[slotKey].slice(1):"",noteEl?noteEl.value.trim():""].filter(Boolean).join(". "),conflict:conflict||"",susp:susp||"",ts:new Date().toISOString()};
   S.assigns.push(rec);
   // Millora 4: qui cobreix deixa sol un grup seu -> aquella franja del seu grup queda pendent de cobrir
   let pend=null;
@@ -727,7 +738,7 @@ function addAssign(absId,slotKey,coverId,mode,coverTok,conflict,susp){
     if(pa){if(pa.slots&&!pa.slots.includes(slotKey)){pa.slots.push(slotKey);pa.slots.sort((x,y)=>tmin(x)-tmin(y));(pa.motius=pa.motius||{})[slotKey]=motiu;rec.pendAbs=pa.id;pend=pa}}
     else{pa={id:uid(),date:a.date,tid:cov.id,tname:cov.name,slots:[slotKey],auto:true,motius:{[slotKey]:motiu}};S.absences.push(pa);rec.pendAbs=pa.id;pend=pa}
   }
-  save();renderAll();if(pend){toast(`Assignat: ${shortName(cov)}. El seu grup queda pendent de cobrir`);return}toast(mode==="suspesa"?"Classe suspesa":mode==="sense"?"Franja marcada sense cobertura":`Assignat: ${cov?shortName(cov):coName(coverTok)}`);
+  save();renderAll();if(pend){toast(`Assignat: ${shortName(cov)}. El seu grup queda pendent de cobrir`);return}toast(mode==="suspesa"?"Classe suspesa":mode==="sense"?"Franja marcada sense cobertura":`Assignat: ${cov?shortName(cov):coName(coverTok,b)}`);
 }
 
 /* ---------- Render: disponibilitat ---------- */
@@ -877,7 +888,7 @@ function armOr(btn,fn){const k=btn.dataset.act+btn.dataset.id;if(armed.has(k)){a
 document.addEventListener("click",e=>{
   const b=e.target.closest("button[data-act]");if(!b)return;const act=b.dataset.act;
   if(act==="assign")addAssign(b.dataset.abs,b.dataset.slot,b.dataset.tid,b.dataset.mode);
-  else if(act==="dbl"){const r=resolveCode(b.dataset.co);addAssign(b.dataset.abs,b.dataset.slot,r?r.id:null,"doblada",b.dataset.co)}
+  else if(act==="dbl"){const ab=S.absences.find(x=>x.id===b.dataset.abs);const at=ab&&teacherById(ab.tid);const r=resolveCode(b.dataset.co,at&&blockAt(at,weekday(ab.date),b.dataset.slot));addAssign(b.dataset.abs,b.dataset.slot,r?r.id:null,"doblada",b.dataset.co)}
   else if(act==="manual"){const k=b.dataset.k;const sel=document.getElementById("man-"+k);const t=teacherById(sel&&sel.value);const a=S.absences.find(x=>x.id===b.dataset.abs);if(!t||!a)return;const si=situation(t,a.date,b.dataset.slot);addAssign(b.dataset.abs,b.dataset.slot,t.id,si.conf?"manual":si.mode,null,si.conf)}
   else if(act==="expabs"){const a=S.absences.find(x=>x.id===b.dataset.id);if(a)exportAbs(a)}
   else if(act==="txtabs"){const a=S.absences.find(x=>x.id===b.dataset.id);if(!a)return;const txt=absSummary(a);navigator.clipboard.writeText(txt).then(()=>toast("Resum copiat")).catch(()=>showOut("Resum de la suplència","Copia aquest text per enganxar-lo en un correu.",txt))}
