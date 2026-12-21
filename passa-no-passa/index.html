@@ -843,6 +843,16 @@ function findBestExpModule(pm, expModuls){
   //    NOMÉS per mòduls sense codi ministerial (ex: FCT). Si té codi i no ha coincidit → no match.
   //    Això evita falsos positius: un mòdul de 2n no hauria de coincidir amb un de 1r per nom.
   if(pmCodi) return null;
+  // 3a) Nom idèntic (afegit el 21/12/2026, aprovat per l'usuari), només per a mòduls sense codi: el nom de la taula és
+  //     exactament el de l'expedient, sense el codi del davant ("M16: ..."). Distingeix
+  //     "Mòdul professional optatiu I" de "... optatiu II", que per paraules semblen iguals.
+  var pmNomN=normStr(pm.nom);
+  if(pmNomN){
+    var byNom=expModuls.filter(function(m){
+      return normStr(String(m.nom).replace(/^[^:]{1,12}:\s*/,''))===pmNomN;
+    });
+    if(byNom.length>=1)return byNom[0];
+  }
   var best=null,bestScore=0;
   expModuls.forEach(function(m){
     var s=wordSim(pm.nom,m.nom);
