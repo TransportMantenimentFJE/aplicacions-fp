@@ -137,6 +137,14 @@ input[type=file]{display:none}
 .sim-indicator{font-size:.7rem;color:var(--warn);margin-left:6px;font-weight:700;vertical-align:middle;text-transform:uppercase;letter-spacing:.04em}
 .sim-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--warn);margin-right:4px;vertical-align:middle}
 .bar-wrap{display:flex;align-items:center;gap:6px;min-width:100px}
+/* Columnes d'amplada fixa perquè quedin alineades (21/12/2026) */
+.col-pct{flex:0 0 170px}
+.col-pct .stu-pct{width:52px;text-align:right}
+.stu-row .stu-mods,.tbl-hdr .col-mods{flex:0 0 64px;min-width:0;text-align:right}
+.col-estat{flex:0 0 250px;text-align:left}
+.col-estat>span{display:flex;align-items:center}
+.col-estat .badge{min-width:100px;text-align:center}
+.col-estat .falten-lbl{margin-left:10px}
 .bar-bg{flex:1;height:6px;background:var(--sunk);border-radius:3px}
 .bar-fill{height:100%;border-radius:3px;transition:width .3s}
 .c-ok{background:var(--ok)}.c-warn{background:var(--warn)}.c-bad{background:var(--bad)}
@@ -1195,11 +1203,11 @@ function renderResults(){
   updateSummaryCards();
   var tbl=document.getElementById('student-table');
   tbl.innerHTML='<div class="tbl-hdr">'+
-    '<span style="width:20px"></span>'+
+    '<span style="width:16px"></span>'+
     '<span style="flex:1">Alumne</span>'+
-    '<span style="min-width:120px">% Hores / Mòduls</span>'+
-    '<span style="min-width:80px;text-align:right">Mòduls</span>'+
-    '<span style="min-width:130px;text-align:right">Estat</span></div>';
+    '<span class="col-pct">% Hores / Mòduls</span>'+
+    '<span class="col-mods">Mòduls</span>'+
+    '<span class="col-estat">Estat</span></div>';
 
   parsedData.forEach(function(d,idx){
     var ok=getOk(d),pct=getPct(d);
@@ -1220,11 +1228,11 @@ function renderResults(){
     row.innerHTML=
       '<span class="stu-arr" id="arr-'+idx+'">+</span>'+
       '<span class="stu-nom">'+escHtml(d.nom)+'<span id="stu-sim-'+idx+'" class="sim-indicator no-print" style="display:none">simulació</span></span>'+
-      '<span style="min-width:120px"><div class="bar-wrap">'+
+      '<span class="col-pct"><div class="bar-wrap">'+
         '<div class="bar-bg"><div class="bar-fill '+bc+'" id="stu-bar-'+idx+'" style="width:'+Math.min(pct||0,100)+'%"></div></div>'+
         '<span class="stu-pct '+pc+'" id="stu-pct-'+idx+'">'+pctStr+'</span></div></span>'+
       '<span class="stu-mods" id="stu-modcount-'+idx+'">'+mA+'/'+mAct.length+'</span>'+
-      '<span style="min-width:130px;text-align:right">'+statBadge+'</span>';
+      '<span class="col-estat">'+statBadge+'</span>';
 
     var det=document.createElement('div');det.className='detail-panel';det.id='det-'+idx;
     det.innerHTML=buildDetail(d,idx);
